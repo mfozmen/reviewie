@@ -1,0 +1,26 @@
+{
+  "name": "reviewie",
+  "version": "0.1.0",
+  "description": "Review a GitHub pull request from its link: explains it simply, runs it, judges every test, checks mutation testing and a local SonarQube, then posts one review after you say yes.",
+  "author": {
+    "name": "Mehmet Fahri Özmen"
+  },
+  "homepage": "https://github.com/mfozmen/reviewie",
+  "repository": "https://github.com/mfozmen/reviewie",
+  "license": "MIT",
+  "keywords": [
+    "code-review",
+    "pull-request",
+    "testing",
+    "mutation-testing",
+    "sonarqube",
+    "claude-code"
+  ],
+  "dependencies": [
+    {
+      "name": "testsie",
+      "version": ">=0.2.0"
+    },
+    "commentie"
+  ]
+}

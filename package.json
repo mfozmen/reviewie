@@ -1,0 +1,32 @@
+{
+  "name": "reviewie",
+  "version": "0.1.0",
+  "description": "Review a GitHub pull request from its link: explains it simply, runs it, judges every test, checks mutation testing and a local SonarQube, then posts one review after you say yes. A Claude Code plugin.",
+  "author": {
+    "name": "Mehmet Fahri Özmen"
+  },
+  "homepage": "https://github.com/mfozmen/reviewie",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mfozmen/reviewie.git"
+  },
+  "bugs": {
+    "url": "https://github.com/mfozmen/reviewie/issues"
+  },
+  "license": "MIT",
+  "keywords": [
+    "code-review",
+    "pull-request",
+    "testing",
+    "mutation-testing",
+    "sonarqube",
+    "claude-code"
+  ],
+  "files": [
+    ".claude-plugin",
+    "skills",
+    "agents",
+    "references",
+    "scripts/*.py"
+  ]
+}
