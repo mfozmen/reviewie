@@ -64,7 +64,7 @@ def read(url, token, project, head, code_lines):
                 "reasons": [f"the last scan is of {version}, not of {head}"]}
     found = every("issues/search", "issues", components=project, resolved="false")
     found += every("hotspots/search", "hotspots", project=project)
-    issues = [{"path": i["component"].partition(":")[2], "line": i.get("line"), "message": i["message"],
+    issues = [{"path": i["component"].removeprefix(project + ":"), "line": i.get("line"), "message": i["message"],
                "rule": i.get("rule") or i.get("ruleKey"), "severity": i.get("severity", "HOTSPOT")} for i in found]
     measures = get("measures/component", component=project, metricKeys="new_lines,new_coverage,new_lines_to_cover,new_violations")
     return judge(get("qualitygates/project_status", projectKey=project), measures, issues, code_lines)

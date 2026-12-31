@@ -81,7 +81,10 @@ def files_to_read(since, base, head):
 
 
 def save(path, base, review):
-    kept = {"head": review["head"], "base": base, "skipped": review["skipped"], "findings": check(review["findings"])}
+    # A scan that found problems is repeated anyway; one that did not run must not be forgotten.
+    scan_missing = (review.get("sonar") or {"ran": True})["ran"] is False
+    skipped = review["skipped"] + ["sonar"] * scan_missing
+    kept = {"head": review["head"], "base": base, "skipped": skipped, "findings": check(review["findings"])}
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_suffix(".tmp")
     temporary.write_text(json.dumps(kept, ensure_ascii=False, indent=1), encoding="utf-8")

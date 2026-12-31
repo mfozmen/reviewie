@@ -210,6 +210,10 @@ class Send(unittest.TestCase):
                 self.assertIn("66.7", got.stdout)
         self.assertIn("APPROVE", self.run_cli("preview", findings=[], sonar={"ran": True, "ok": True, "reasons": []}).stdout)
 
+    def test_changes_already_requested_reach_the_verdict(self):
+        got = self.run_cli("preview", findings=[finding("critical", comment_id=5)], changes_requested=True)
+        self.assertIn("nothing to send", got.stdout)
+
     def test_a_review_that_forgets_sonar_is_refused(self):
         got = subprocess.run([sys.executable, os.path.join(SCRIPTS, "post_review.py"), "preview"], input=json.dumps(
             {"findings": [], "skipped": [], "own_pr": False, "changes_requested": False}), capture_output=True, encoding="utf-8")

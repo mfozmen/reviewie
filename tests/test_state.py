@@ -119,6 +119,14 @@ class Save(Repo):
         got = json.loads(self.cli("plan", "o/r/12", self.first).stdout)
         self.assertEqual(got["mode"], "full")
 
+    def test_a_scan_that_did_not_run_makes_the_next_review_full(self):
+        for sonar, mode in (({"ran": False, "ok": False, "reasons": ["x"]}, "full"),
+                            ({"ran": True, "ok": False, "reasons": ["x"]}, "nothing"), (None, "nothing")):
+            with self.subTest(sonar):
+                review = dict(json.loads(self.review([])), sonar=sonar)
+                self.assertEqual(self.cli("save", self.base, text=json.dumps(review)).returncode, 0)
+                self.assertEqual(json.loads(self.cli("plan", "o/r/12", self.first).stdout)["mode"], mode)
+
     def test_names_that_differ_only_in_the_split_do_not_share_state(self):
         self.assertNotEqual(state.path_for("a-b/c/1"), state.path_for("a/b-c/1"))
         self.assertNotEqual(state.path_for("a_b/c/1"), state.path_for("a/b_c/1"))

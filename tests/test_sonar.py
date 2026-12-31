@@ -93,9 +93,9 @@ class Fake(BaseHTTPRequestHandler):
             "/api/qualitygates/project_status": gate,
             "/api/measures/component": measures,
             "/api/issues/search": {"paging": {"total": 2}, "issues": [
-                {"component": "k:src/a.js", "line": int(query.get("p", ["1"])[0]), "message": "m", "rule": "js:S1", "severity": "MAJOR"}]},
+                {"component": "reviewie:o:r:src/a.js", "line": int(query.get("p", ["1"])[0]), "message": "m", "rule": "js:S1", "severity": "MAJOR"}]},
             "/api/hotspots/search": {"paging": {"total": 1}, "hotspots": [
-                {"component": "k:src/b.js", "line": 9, "message": "h", "ruleKey": "js:S2"}]},
+                {"component": "reviewie:o:r:src/b.js", "line": 9, "message": "h", "ruleKey": "js:S2"}]},
         }
         good = self.headers.get("Authorization") == "Bearer good-token"
         body = json.dumps(answers.get(url.path) if good else {"errors": []}).encode()
@@ -120,7 +120,7 @@ class Read(unittest.TestCase):
             env["SONAR_TOKEN"] = token
         return subprocess.run(
             [sys.executable, os.path.join(SCRIPTS, "sonar.py"), "--url", f"http://127.0.0.1:{self.server.server_port}/",
-             "--project", "k", "--head", head, "--code-lines", "7"], capture_output=True, text=True, env=env)
+             "--project", "reviewie:o:r", "--head", head, "--code-lines", "7"], capture_output=True, text=True, env=env)
 
     def test_reads_every_page_of_issues_and_the_hotspots(self):
         got = self.run_cli("good-token")
