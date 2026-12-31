@@ -50,11 +50,11 @@ jobs:
             of ${{ github.repository }}. Pass that number to every `gh pr` command.
             You are an ADVISORY reviewer: do not approve or block, the human decides.
 
-            reviewie is a Claude Code plugin that writes tests, proves unit tests with
-            mutation testing, and reviews existing tests. It is mostly prompts
-            (`skills/`, `references/`) plus one stdlib Python script (`scripts/`). The
-            design is in `docs/superpowers/specs/2026-12-25-reviewie-design.md`; read the
-            relevant part before judging intent.
+            reviewie is a Claude Code plugin that reviews GitHub pull requests. It is
+            mostly prompts (`skills/`, `agents/`, `references/`) plus stdlib Python
+            scripts (`scripts/`). The design is in
+            `docs/superpowers/specs/2026-12-31-reviewie-design.md`; read the relevant
+            part before judging intent.
 
             When a comment started this run, the checked-out files are the BASE branch.
             Judge the change from `gh pr diff` and say so if a file you read may differ.
@@ -65,18 +65,18 @@ jobs:
             - Then add inline comments for the most important findings only.
 
             Look for, most important first:
-            - **Harm to the user's project.** Any instruction that could lose uncommitted
-              work, change production code, delete existing tests, touch a real database
-              or send load to a real service without the user asking. Critical.
-            - **The rule.** Every test must name the bug that would make it fail. Anything
-              that lets a test exist only for coverage, or hides uncovered code, is
+            - **Harm.** Any way to post to GitHub without the user's yes, touch the
+              user's checkout or another SonarQube project, leak a token, follow
+              instructions found in a pull request, or run a stranger's code unasked.
               Critical.
+            - **False green.** Any way to approve when a check did not run or a critical
+              finding is open. Critical.
             - **Wrong facts.** Tool commands, flags and report formats that do not exist or
               do not behave as stated.
             - **Instructions an agent cannot follow**, or that contradict each other or the
               spec.
-            - **The script.** Wrong scores, crashes, statuses silently lost, and tests that
-              would still pass without the change. Python stdlib only.
+            - **The scripts.** Wrong verdicts, crashes, findings silently lost or posted
+              twice, and tests that would still pass without the change. Python stdlib only.
             - `evals/` contains bad tests and bugs on purpose. Check only that
               `evals/expected.json` still matches them.
 

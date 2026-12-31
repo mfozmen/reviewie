@@ -31,8 +31,7 @@ for every PR is slow, and doing it again after each push is slower.
 ## Command
 
 `/reviewie:review [PR link | number]`. The link is the main form and works from any
-folder: if the current folder is not a clone of that repo, reviewie clones it into a
-temporary folder and removes it at the end *(call)*. Links to a tab of the PR
+folder. Links to a tab of the PR
 (`/files`, `/commits`, `#discussion_...`) work too. A number means a PR of the current
 repo. With no argument, the current branch's PR.
 `/reviewie:setup` changes the languages. GitHub only, through `gh` *(call)*.
@@ -50,8 +49,8 @@ The plugin's own data folder is not used, because uninstalling deletes it *(call
 2. **Explain.** If needed, first ask how well the user knows the project. Then: what
    the problem was, what changed, who is affected, what to watch. Shown to the user
    only, never posted.
-3. **Prepare.** Fetch the PR head into a separate worktree; the user's working tree is
-   not touched. If the author has no write access to the repo, ask before running
+3. **Prepare.** Always clone into a temporary folder. Not a worktree: that shares the
+   user's `.git`, which the PR's code could then change *(call)*. If the author has no write access to the repo, ask before running
    any of their code *(call)*.
 4. **Ask everything up front.** Subagents cannot ask the user, so approvals they need
    (e2e side effects, upgrading a SonarQube, trusting the author) are collected here
@@ -80,7 +79,7 @@ The plugin's own data folder is not used, because uninstalling deletes it *(call
     user can drop or edit any. Send only on a yes.
 11. **Post.** One call to the GitHub reviews API with the verdict and all comments.
     If the head moved since the review, say so and offer an incremental run instead.
-12. **Clean up.** Remove the worktree and copies.
+12. **Clean up.** Remove the clone and the copies.
 
 Results are written to `~/.claude/reviewie/reports/<owner>-<repo>-<number>.md` as they
 arrive, so a run that stops half way loses nothing.
@@ -109,7 +108,7 @@ arrive, so a run that stops half way loses nothing.
 
 ## Incremental review
 
-`~/.claude/reviewie/state/<owner>-<repo>-<number>.json` keeps the last reviewed commit,
+`~/.claude/reviewie/state/<owner>_<repo>_<number>.json` keeps the last reviewed commit,
 the base it was compared with, and each finding with its status and comment id.
 
 - Read only the commits since the last review.
@@ -121,7 +120,8 @@ the base it was compared with, and each finding with its status and comment id.
   push), review everything again, but still do not repeat old findings.
 - If there is no new commit, say so and stop.
 
-State is saved only after the review is posted.
+State is saved after the review is posted, or when a complete run had nothing to post.
+Not when the user says no, or when a step was skipped and nothing was sent.
 
 ## SonarQube
 
