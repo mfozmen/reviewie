@@ -10,7 +10,8 @@ Pull request: `$ARGUMENTS`
 
 Scripts are in `${CLAUDE_PLUGIN_ROOT}/scripts` (`python3` where `python` is missing).
 Run them in Bash; PowerShell has no `<`, so wrap the command in `cmd /c "..."` there.
-Files are in `~/.claude/reviewie`.
+The languages are in `~/.claude/reviewie/config.json`. Everything else goes in the temporary
+folder; what was reviewed before is read from GitHub.
 
 **Always:**
 
@@ -38,10 +39,15 @@ Files are in `~/.claude/reviewie`.
   `git fetch origin pull/<n>/head` and check out the head commit. Not a shallow clone. In
   the user's own clone of that repo, add `-- --reference-if-able <path> --dissociate`.
 - `base` is the commit of `origin/<baseRefName>` (`git rev-parse`), `head` is `headRefOid`.
-- In the clone, `python state.py plan <owner/repo/n> <head>`:
-  - `nothing`: say there is no new commit, list the open findings, stop.
+- Find the user's last review (`gh api user --jq .login`) in
+  `gh api --paginate repos/<owner>/<repo>/pulls/<n>/reviews`. You judge what counts as a
+  review: one written by hand does, a draft that was never sent (`PENDING`) does not. GitHub also lists a reply to a comment there; when you
+  are not sure, count it. Its `commit_id` is `since`. No review: the mode is `full`.
+- In the clone, `python history.py plan <since> <head>`:
+  - `nothing`: say there is no new commit, list the open threads, and stop unless the user
+    wants the whole pull request reviewed again.
   - `full`: the range is `<base>...<head>`, written as `<merge base>..<head>`.
-  - `incremental`: read only `python state.py files <since> <base> <head>`; the range
+  - `incremental`: read only `python history.py files <since> <base> <head>`; the range
     is `<since>..<head>`. Say how many commits are new.
 - Checks that already failed on GitHub: find out why in step 5. One that no finding explains
   goes on `skipped` as `CI: <name>`.
@@ -63,13 +69,12 @@ everything that installs, builds or runs it, and put that on `skipped`.
 
 ## 4. Ask everything up front
 
-Look ahead and ask now, one at a time, only what applies: upgrading a SonarQube that is not
-reviewie's, `SONAR_TOKEN`, e2e calls that change something outside this machine.
+Look ahead and ask now, one at a time, only what applies: using a SonarQube that is not
+reviewie's, then upgrading it and its `SONAR_TOKEN`; e2e calls that change something outside this machine.
 
 ## 5. Build and test
 
-Start the report, `~/.claude/reviewie/reports/<owner>/<repo>/<n>.md`, and add each result
-the moment it arrives.
+Start `report.md` in the temporary folder, and add each result the moment it arrives.
 
 Install, build and run the whole test suite with coverage, as the repo's CI does. When
 something fails, run it on the merge base too: failing there as well is not this pull
@@ -109,14 +114,17 @@ and what it changes, and ask. No clear yes: do not make it.
 ## 9. Verify
 
 - Merge findings that describe the same problem. Drop one that is on a line only a merge of
-  the base branch brought in, and one that is already an open finding.
+  the base branch brought in.
 - **A problem somebody already wrote about in a review thread still counts.** Keep the
   finding and set its `comment_id` to that comment's id, so that it weighs on the verdict and
   is not posted twice.
 - Give each one to a `reviewie:verifier`, in parallel. Keep `confirmed`, with its
-  severity. `unproven`, `old` and `nit` go to the report only. Drop `disproved`.
-- On a later run, let a verifier check each open finding too: gone means
-  `"status": "resolved"`.
+  severity. `unproven`, `old` and `nit` go to the report only, and to the user in step 10. Drop `disproved`.
+- On every run, let a verifier also check each problem from the existing threads and the
+  user's earlier review texts, whoever wrote it and also when somebody marked it resolved.
+  Still there: keep it, with its
+  `comment_id`, or `review-<id>` for one from a review text. Leave out what is gone and what
+  the user took back in a reply.
 
 ## 10. Show and ask
 
@@ -130,19 +138,20 @@ this command, exactly, so that the user's git settings and the shell cannot chan
  "summary": "one sentence in the comment language", "skipped": [], "own_pr": false,
  "changes_requested": false, "sonar": {"ran": true, "ok": true, "reasons": []},
  "findings": [{"id": "f1", "path": "src/a.js", "line": 12, "title": "...",
-   "severity": "critical", "status": "open", "comment_id": null, "body": "..."}]}
+   "severity": "critical", "comment_id": null, "body": "..."}]}
 ```
 
-`findings` holds the new ones and all earlier ones, with their `comment_id`. `own_pr`
+`findings` holds the new ones, and the earlier ones that are still open. `own_pr`
 compares the author with `gh api user --jq .login`. `changes_requested` is true when the
-user's own last review here, comments aside, is `CHANGES_REQUESTED`. `sonar` is the whole
+user's own last review here, `COMMENTED` ones aside, is `CHANGES_REQUESTED`. `sonar` is the whole
 answer of `sonar.py`, never your summary of it, and `null` only when the pull request has no
 code to scan or no scan could be made; then `sonar` is on `skipped`, if it should have run.
 
 Run `python post_review.py preview < review.json` and show the user its whole output, what
-was skipped and why, and where the report is. Then list the comment warnings from
+was skipped and why, and in one line each what the checks found and what stayed in the
+report. Then list the comment warnings from
 commentie, left out unless the user picks some. Ask whether to send, change or drop
-anything. After a change, show the preview again.
+anything. A dropped finding leaves `review.json`. After a change, show the preview again.
 
 When only a skipped step stands in the way of an approval, say which. The user may accept
 that; then take it off the list. A Sonar result they accept becomes `null`.
@@ -153,17 +162,17 @@ approve or dismiss it.
 
 ## 11. Send
 
-On a clear yes: `python post_review.py send --confirmed < review.json > sent.json`.
+On a clear yes: `python post_review.py send --confirmed < review.json`.
 
-- Exit 0: `sent.json` is the review with its `url` and the new comment ids. Run
-  `python state.py save <base> < sent.json` and give the user the link.
-- Exit 3: new commits arrived and nothing was sent. Save the state from `review.json`, and
-  offer to review them. The unsent findings are posted with that review.
-- Exit 4: show the error. Do not try another way to post, and save nothing.
+- Exit 0: it prints the link of the review. Give it to the user.
+- Exit 3: new commits arrived and nothing was sent. Offer to go on now: fetch, run
+  `python history.py plan <old head> <new head>`, and review as step 1 says for its answer.
+  Verify every finding in `review.json` again on the new head, with its new line.
+- Exit 4: show the error. Do not try another way to post.
 
-Nothing to send: save the state from `review.json`. The user said no: save nothing.
+When nothing was sent, say that the next run starts from the last review on GitHub.
 
 ## 12. Clean up
 
-Delete the clone, the copies the agents left behind, `review.json` and `sent.json`, and stop what you started, also when a step
-failed. Leave SonarQube running and keep the report.
+Delete the temporary folder with everything in it and the SonarQube project of this review,
+and stop what you started, also when a step failed. Leave SonarQube itself running.

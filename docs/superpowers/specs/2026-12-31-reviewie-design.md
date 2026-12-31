@@ -81,8 +81,8 @@ The plugin's own data folder is not used, because uninstalling deletes it *(call
     If the head moved since the review, say so and offer an incremental run instead.
 12. **Clean up.** Remove the clone and the copies.
 
-Results are written to `~/.claude/reviewie/reports/<owner>/<repo>/<number>.md` as they
-arrive, so a run that stops half way loses nothing.
+Results are written to a report in the temporary folder as they arrive. It is deleted with
+the folder.
 
 ## Verdict
 
@@ -101,41 +101,40 @@ arrive, so a run that stops half way loses nothing.
   level) follow testsie's rule and do not block.
 - **Comment warnings** from commentie never block. They are shown in step 10, off by
   default *(call)*.
-- Problems that were there before the PR, and nits, stay in the local report.
+- Problems that were there before the PR, and nits, are not posted.
 - A finding goes inline. One that fits no changed line goes in the review text.
 - GitHub does not let authors approve or request changes on their own PR. There the
   verdict is Comment, and the user is told what it would have been.
 
 ## Incremental review
 
-`~/.claude/reviewie/state/<owner>/<repo>/<number>.json` keeps the last reviewed commit,
-the base it was compared with, the steps that did not run, and each finding with its status
-and comment id.
+GitHub is the record; nothing is kept per pull request on the machine. The commit of the
+user's last review there is where the next one starts. The agent judges which entry is a
+review, and one written by hand counts too.
 
 - Read only the commits since the last review.
 - Repeat mutation only for source files that changed, or whose tests changed.
 - Run tests, coverage and gates on the whole PR: a new commit can break old code.
-- Mark each old finding resolved or still open. Never post it twice.
+- Check each old finding from its thread: gone or still open. Never post it twice.
 - No approval while an old critical finding is open, even if the new commits are fine.
 - If the last reviewed commit is no longer an ancestor of the head (rebase or force
   push), review everything again, but still do not repeat old findings.
-- If a step did not run last time, review everything again: a later small commit must not
-  hide it.
 - If there is no new commit, say so and stop.
 
-State is saved after the review is posted, when there was nothing to post, and when new
-commits stopped the posting. Not when the user says no.
+A review that sent nothing leaves no trace, and the next one starts over. A step that was
+skipped last time is not remembered either; the preview names it while it matters.
 
 ## SonarQube
 
-1. Look for a local SonarQube: running first, then a stopped container.
-2. None: start the current Community Build in Docker, bound to 127.0.0.1, with named
+1. Look for a local SonarQube: reviewie's own first. For any other, ask before using it.
+2. None, or not allowed: start the current Community Build in Docker, bound to 127.0.0.1, with named
    volumes.
 3. Found but outdated: reviewie upgrades a container it created. For any other, ask
    first, because it holds the user's projects and the upgrade cannot be undone.
 4. An existing server needs a token. Ask the user to put one in `SONAR_TOKEN`; never
    print it or save it in the config.
-5. Use a separate project per repository, `reviewie:<owner>:<repo>`. Never scan into
+5. Use a separate project per pull request, `reviewie:<owner>:<repo>:<number>`, and delete
+   it afterwards. Never scan into
    a project that reviewie did not create.
 
 Community Build has no pull request analysis, so scan the merge base, then the head,
@@ -190,7 +189,7 @@ analysis, and the security subagent does not fully replace it.
 | `skills/setup/SKILL.md` | Languages |
 | `agents/` | correctness, security, tests, mutation, verifier |
 | `references/sonarqube.md` | Finding, starting, scanning, reading |
-| `scripts/` | Stdlib Python for what must not be guessed: state and Sonar result reading |
+| `scripts/` | Stdlib Python for what must not be guessed: which commits to read, the verdict and the Sonar result |
 | `tests/`, `evals/` | Script tests; a small PR with planted problems and the expected findings |
 | `package.json` | npm package `reviewie` |
 

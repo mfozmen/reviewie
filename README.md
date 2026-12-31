@@ -35,7 +35,7 @@ in. `/reviewie:setup` changes them.
 2. **Builds and tests** it in a private clone. Your own checkout is not touched.
 3. **Reviews** it with separate agents: correctness, security, every test case, mutation
    testing, code comments.
-4. **Scans** it with a local SonarQube, started in Docker if you have none, and checks
+4. **Scans** it with a local SonarQube, yours if you allow it or its own in Docker, and checks
    changed dependencies with OSV-Scanner.
 5. **Tries it end to end** with real calls.
 6. **Checks each finding again** and drops what it cannot prove.
@@ -52,15 +52,16 @@ GitHub allows only comments on your own pull request.
 
 ## After new commits
 
-Run it again. It reads only the new commits, marks earlier findings as resolved or still
-open, and never posts one twice. Tests, coverage and SonarQube still look at the whole pull
+Run it again. It reads only what is new since your last review on GitHub, checks
+whether earlier findings are fixed, and never posts one twice. Tests, coverage and SonarQube still look at the whole pull
 request, because a new commit can break old code.
 
 ## What it asks first
 
 - Before it runs code from someone without write access to the repo.
 - Before an end-to-end call that changes anything outside your machine.
-- Before it upgrades a SonarQube it did not create.
+- Before it uses, and before it upgrades, a SonarQube it did not create. If you say no, it
+  starts its own.
 
 It never pushes, merges or changes the pull request's code.
 
@@ -70,7 +71,9 @@ It never pushes, merges or changes the pull request's code.
 - SonarQube Community has no data-flow security analysis. The security agent reads for the
   same problems and does not fully replace it.
 
-Languages, reports and what was reviewed are kept in `~/.claude/reviewie`.
+Your two languages and the login of its own SonarQube are kept in `~/.claude/reviewie`.
+Nothing is kept per pull request: what you reviewed is read from GitHub, so it works from any
+machine. A review that sent nothing leaves no trace, and the next one starts over.
 
 ## Development
 
