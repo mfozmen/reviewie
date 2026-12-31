@@ -91,13 +91,17 @@ class Cli(Repo):
         self.assertEqual(json.loads(self.cli("plan", self.first, head).stdout)["mode"], "incremental")
 
     def test_only_a_commit_id_reaches_git(self):
-        for bad in ("--output=written.txt", "main", "HEAD", ""):
+        for bad in ("--output=written.txt", "--output=abcdef1", "abcdef1..main", "main", "HEAD", ""):
             for args in (("files", bad, self.base, self.first), ("files", self.first, bad, self.first),
                          ("files", self.first, self.base, bad), ("plan", bad, self.first),
                          ("plan", self.first, bad)):
                 with self.subTest(args):
                     self.assertEqual(self.cli(*args).returncode, 2)
         self.assertFalse(os.path.exists("written.txt"))
+
+    def test_files_with_an_unknown_commit_is_an_error_not_an_empty_list(self):
+        got = self.cli("files", "1" * 40, self.base, self.first)
+        self.assertEqual((got.returncode, got.stdout), (2, ""))
 
     def test_files_prints_names_as_they_are(self):
         head = self.commit("ödeme.txt", "second")

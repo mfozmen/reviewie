@@ -126,8 +126,8 @@ commits stopped the posting. Not when the user says no.
 
 ## SonarQube
 
-1. Look for a local SonarQube: running first, then a stopped container.
-2. None: start the current Community Build in Docker, bound to 127.0.0.1, with named
+1. Look for a local SonarQube: reviewie's own first. For any other, ask before using it.
+2. None, or not allowed: start the current Community Build in Docker, bound to 127.0.0.1, with named
    volumes.
 3. Found but outdated: reviewie upgrades a container it created. For any other, ask
    first, because it holds the user's projects and the upgrade cannot be undone.

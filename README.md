@@ -35,7 +35,7 @@ in. `/reviewie:setup` changes them.
 2. **Builds and tests** it in a private clone. Your own checkout is not touched.
 3. **Reviews** it with separate agents: correctness, security, every test case, mutation
    testing, code comments.
-4. **Scans** it with a local SonarQube, started in Docker if you have none, and checks
+4. **Scans** it with a local SonarQube, yours if you allow it or its own in Docker, and checks
    changed dependencies with OSV-Scanner.
 5. **Tries it end to end** with real calls.
 6. **Checks each finding again** and drops what it cannot prove.
@@ -60,7 +60,8 @@ request, because a new commit can break old code.
 
 - Before it runs code from someone without write access to the repo.
 - Before an end-to-end call that changes anything outside your machine.
-- Before it upgrades a SonarQube it did not create.
+- Before it uses, and before it upgrades, a SonarQube it did not create. If you say no, it
+  starts its own.
 
 It never pushes, merges or changes the pull request's code.
 

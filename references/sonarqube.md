@@ -7,8 +7,11 @@ On Git Bash, set `MSYS_NO_PATHCONV=1` before `docker run`.
 - `docker ps -a --format '{{.Names}} {{.Image}} {{.Status}} {{.Ports}}'`, and keep the
   images whose name is `sonarqube`. A server that runs without Docker answers on
   `http://localhost:9000/api/system/status`.
-- Running: use it. Stopped: `docker start <name>`. Prefer `reviewie-sonarqube`.
-- None: start one. When 9000 is taken, use the next free port on the left side of
+- `reviewie-sonarqube`: use it, with `docker start` first when it is stopped.
+- Only another one: **ask first.** Name it, say whether it is running, and that reviewie
+  adds one project to it and deletes that project afterwards. Yes: use it, and start it if
+  it is stopped. Anything but a clear yes: leave it alone and start your own.
+- None, or not allowed: start one. When 9000 is taken, use the next free port on the left side of
   `-p 127.0.0.1:<port>:9000`, and that port in every address that you call yourself. The
   scanner shares the container's network and keeps `localhost:9000`.
 

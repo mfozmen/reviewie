@@ -41,7 +41,7 @@ folder; what was reviewed before is read from GitHub.
 - `base` is the commit of `origin/<baseRefName>` (`git rev-parse`), `head` is `headRefOid`.
 - Find the user's last review (`gh api user --jq .login`) in
   `gh api --paginate repos/<owner>/<repo>/pulls/<n>/reviews`. You judge what counts as a
-  review: one written by hand does. GitHub also lists a reply to a comment there; when you
+  review: one written by hand does, a draft that was never sent (`PENDING`) does not. GitHub also lists a reply to a comment there; when you
   are not sure, count it. Its `commit_id` is `since`. No review: the mode is `full`.
 - In the clone, `python history.py plan <since> <head>`:
   - `nothing`: say there is no new commit, list the open threads, and stop unless the user
@@ -69,8 +69,8 @@ everything that installs, builds or runs it, and put that on `skipped`.
 
 ## 4. Ask everything up front
 
-Look ahead and ask now, one at a time, only what applies: upgrading a SonarQube that is not
-reviewie's, `SONAR_TOKEN`, e2e calls that change something outside this machine.
+Look ahead and ask now, one at a time, only what applies: using a SonarQube that is not
+reviewie's, then upgrading it and its `SONAR_TOKEN`; e2e calls that change something outside this machine.
 
 ## 5. Build and test
 
