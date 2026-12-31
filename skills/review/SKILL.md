@@ -124,7 +124,8 @@ and what it changes, and ask. No clear yes: do not make it.
   finding and set its `comment_id` to that comment's id, so that it weighs on the verdict and
   is not posted twice.
 - Give each one to a `reviewie:verifier`, in parallel. Keep `confirmed`, with its
-  severity. `unproven`, `old` and `nit` go to the report only, and to the user in step 10. Drop `disproved`.
+  severity. `unproven`, `old` and `nit` go to the report only, and to the user in step 10.
+  Drop `disproved`. What Sonar found on a line of the diff is never a `nit`: comment on it.
 - On every run, let a verifier also check each problem from the existing threads and the
   user's earlier review texts, whoever wrote it and also when somebody marked it resolved.
   Still there: keep it, with its
@@ -159,7 +160,8 @@ it stands on its own, in this order:
    taught you. Never leave it out or point back to it, also when there is nothing to send.
 2. **The conclusion** in one or two plain sentences: is it good to merge, and if not, what is
    the main reason.
-3. The whole output of the preview.
+3. The whole output of the preview. For each Sonar issue that it lists without a comment, add
+   the finding and run it again, or say why the issue is wrong.
 4. What was skipped and why, and in one line each what the checks found and what stayed in
    the report.
 

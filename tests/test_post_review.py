@@ -202,6 +202,20 @@ class Send(unittest.TestCase):
                 self.assertIn("66.7", got.stdout)
         self.assertIn("APPROVE", self.run_cli("preview", findings=[], sonar={"ran": True, "ok": True, "reasons": []}).stdout)
 
+    def test_the_preview_names_sonar_issues_that_have_no_comment(self):
+        issues = [{"path": "src/a.js", "line": 2, "message": "covered one"},
+                  {"path": "src/a.js", "line": 1, "message": "forgotten one"},
+                  {"path": "src/a.js", "line": 99, "message": "outside the diff"},
+                  {"path": "src/other.js", "line": 1, "message": "untouched file"},
+                  {"path": "src/a.js", "line": None, "message": "whole file"}]
+        sonar = {"ran": True, "ok": True, "reasons": [], "issues": issues}
+        for findings in ([finding()], [finding(comment_id=5)]):
+            got = self.run_cli("preview", findings=findings, sonar=sonar).stdout
+            self.assertIn("Sonar issues without a comment:\n  src/a.js:1 forgotten one\n", got)
+            for text in ("covered one", "outside the diff", "untouched file", "whole file"):
+                self.assertNotIn(text, got)
+        self.assertNotIn("Sonar issues", self.run_cli("preview", findings=[finding()], sonar=dict(sonar, issues=issues[:1])).stdout)
+
     def test_changes_already_requested_reach_the_verdict(self):
         got = self.run_cli("preview", findings=[finding("critical", comment_id=5)], changes_requested=True)
         self.assertIn("nothing to send", got.stdout)

@@ -44,7 +44,7 @@ in. `/reviewie:setup` changes them.
 | Result | Sent |
 |---|---|
 | A critical finding | Request changes, with inline comments |
-| Other findings | Comment, with inline comments |
+| Other findings, SonarQube's quality issues too | Comment, with inline comments |
 | Nothing important | Approve, without text |
 | A check could not run | No approval, unless you accept that |
 

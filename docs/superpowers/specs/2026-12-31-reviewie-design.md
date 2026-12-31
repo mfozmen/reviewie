@@ -101,7 +101,8 @@ the folder.
   level) follow testsie's rule and do not block.
 - **Comment warnings** from commentie never block. They are shown in step 10, off by
   default *(call)*.
-- Problems that were there before the PR, and nits, are not posted.
+- What Sonar finds on a line of the diff is posted, quality problems too, unless it is wrong.
+- Problems that were there before the PR, and other nits, are not posted.
 - A finding goes inline. One that fits no changed line goes in the review text.
 - GitHub does not let authors approve or request changes on their own PR. There the
   verdict is Comment, and the user is told what it would have been.

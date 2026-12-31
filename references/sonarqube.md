@@ -97,7 +97,11 @@ limit.
 - `ran: false`: the scan did not check the change. Fix it, or list `sonar` as skipped.
 - `ran: true, ok: false`: the change does not pass. Put the whole answer in `review.json`;
   `post_review.py` then gives no approval.
-- `issues` are leads, not findings: verify them like any other.
+- Every one of `issues` on a line of the diff becomes a finding, quality problems too
+  (complexity, duplication, dead code, naming), however small: Sonar lists only what this pull
+  request brought in. Say in the comment what to change, not only the rule. Let the verifier
+  check it; leave it out only when it is wrong, never because it is a nit. An issue outside
+  the diff goes to the report only.
 - `new_coverage` below 100: the tests agent explains the lines.
 
 ## 6. Clean up
