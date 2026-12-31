@@ -90,7 +90,7 @@ judge by the gate's colour: on small changes Sonar says OK and ignores the cover
 limit.
 
 - `ran: false`: the scan did not check the change. Fix it, or list `sonar` as skipped.
-- `ran: true, ok: false`: the change does not pass. No approval: each reason either has a
-  finding that explains it, or goes on `skipped` as `sonar: <reason>`.
+- `ran: true, ok: false`: the change does not pass. Put the whole answer in `review.json`;
+  `post_review.py` then gives no approval.
 - `issues` are leads, not findings: verify them like any other.
 - `new_coverage` below 100: the tests agent explains the lines.

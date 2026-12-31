@@ -4,7 +4,9 @@ usage: python post_review.py preview < review.json
        python post_review.py send --confirmed < review.json > sent.json
 
 review.json: owner, repo, number, head, diff (full path of the written diff),
-summary (one sentence in the comment language), skipped, own_pr, findings.
+summary (one sentence in the comment language), skipped, own_pr, findings,
+changes_requested (the user's last review on this pull request requested changes),
+sonar (the answer of sonar.py; null when no scan applies or the user accepted it).
 A finding that already has a comment_id was posted before and is not repeated.
 send prints the same review with its url and the new comment ids.
 Exit 2: bad input or nothing to send. 3: the head moved. 4: GitHub refused.
@@ -27,7 +29,7 @@ def is_new(finding):
     return is_open(finding) and not finding.get("comment_id")
 
 
-def verdict(findings, skipped, own_pr):
+def verdict(findings, skipped, own_pr, changes_requested=False):
     found = [f for f in findings if is_open(f)]
     new = any(is_new(f) for f in found)
     if any(f["severity"] == "critical" for f in found):
@@ -41,13 +43,16 @@ def verdict(findings, skipped, own_pr):
         why = "only findings that were posted before are open"
     elif skipped:
         event = would_be = None
-        why = "no approval, these steps did not run: " + ", ".join(skipped)
+        why = "no approval, these steps did not run or did not pass: " + ", ".join(skipped)
     else:
         event = would_be = "APPROVE"
         why = "nothing important found"
     if own_pr and event:
         event = "COMMENT" if new else None
         why += "; GitHub allows only comments on your own pull request"
+    elif changes_requested and event == "REQUEST_CHANGES" and not new:
+        event = None
+        why += ", and your earlier review already requests changes"
     return {"event": event, "would_be": would_be, "why": why}
 
 
@@ -128,7 +133,9 @@ def main(args):
         raise ValueError("usage: post_review.py preview | send --confirmed, with review.json on standard input; "
                          "--confirmed only after the user has said yes to the preview")
     data = json.loads(sys.stdin.buffer.read().decode("utf-8-sig"))
-    decision = verdict(check(data["findings"]), data["skipped"], data["own_pr"])
+    sonar = data["sonar"] or {"ok": True}
+    missing = data["skipped"] + ([] if sonar["ok"] else ["sonar: " + "; ".join(sonar["reasons"])])
+    decision = verdict(check(data["findings"]), missing, data["own_pr"], data["changes_requested"])
     review = None
     if decision["event"]:
         diff = Path(data["diff"]).read_text(encoding="utf-8", errors="replace")

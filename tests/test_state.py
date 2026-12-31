@@ -145,6 +145,8 @@ class Save(Repo):
                          ("files", self.first, self.base, bad), ("plan", "o/r/12", bad)):
                 with self.subTest(args):
                     self.assertEqual(self.cli(*args).returncode, 2)
+            with self.subTest(base=bad):
+                self.assertEqual(self.cli("save", bad, text=self.review([])).returncode, 2)
         self.assertFalse(os.path.exists(target))
 
     def test_files_are_read_from_the_current_folder(self):

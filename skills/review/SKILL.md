@@ -88,7 +88,8 @@ head commits, the purpose, whether the code may run, and the comment language:
 - `commentie:comment-critic`, only if the range adds comments. Tell it to `cd` into the
   clone and give it the range.
 
-One that fails or answers `skipped` goes on the `skipped` list.
+One that fails, answers something else than a list, or answers `{"skipped": "<reason>"}`
+goes on the `skipped` list.
 
 ## 7. Scan, meanwhile
 
@@ -127,12 +128,16 @@ this command, exactly, so that the user's git settings and the shell cannot chan
 ```json
 {"owner": "o", "repo": "r", "number": 12, "head": "<sha>", "diff": "<full path>/pr.diff",
  "summary": "one sentence in the comment language", "skipped": [], "own_pr": false,
+ "changes_requested": false, "sonar": {"ran": true, "ok": true, "reasons": []},
  "findings": [{"id": "f1", "path": "src/a.js", "line": 12, "title": "...",
    "severity": "critical", "status": "open", "comment_id": null, "body": "..."}]}
 ```
 
 `findings` holds the new ones and all earlier ones, with their `comment_id`. `own_pr`
-compares the author with `gh api user --jq .login`.
+compares the author with `gh api user --jq .login`. `changes_requested` is true when the
+user's own last review here, comments aside, is `CHANGES_REQUESTED`. `sonar` is the whole
+answer of `sonar.py`, never your summary of it, and `null` only when the pull request has no
+code to scan or no scan could be made; then `sonar` is on `skipped`, if it should have run.
 
 Run `python post_review.py preview < review.json` and show the user its whole output, what
 was skipped and why, and where the report is. Then list the comment warnings from
@@ -140,7 +145,7 @@ commentie, left out unless the user picks some. Ask whether to send, change or d
 anything. After a change, show the preview again.
 
 When only a skipped step stands in the way of an approval, say which. The user may accept
-that; then take it off the list.
+that; then take it off the list. A Sonar result they accept becomes `null`.
 
 When the user's own last review requested changes and no critical finding is open any more,
 but the verdict is not an approval, say that GitHub keeps that review blocking until they

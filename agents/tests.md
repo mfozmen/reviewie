@@ -38,7 +38,8 @@ language for comments.
 - A finding needs evidence: an input and the wrong result, or the `file:line` that
   proves it. A feeling is not a finding.
 
-Your last message is only a JSON list, `[]` when there is nothing:
+Your last message is only a JSON list, `[]` when there is nothing, or the `skipped` object
+above when you could not do the work:
 
 ```json
 [{"path": "src/a.js", "line": 12, "title": "short, in English", "severity": "critical",

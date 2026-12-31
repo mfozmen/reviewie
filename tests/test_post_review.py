@@ -41,6 +41,17 @@ diff --git a/end.js b/end.js
 \\ No newline at end of file
 +first
 +second
+diff --git a/trick.js b/trick.js
+--- a/trick.js
++++ b/trick.js
+@@ -1,2 +1,2 @@
+-a
+-b
++x
++++ evil.js
+@@ -9 +9 @@
+-c
++d
 """
 
 
@@ -76,6 +87,13 @@ class Verdict(unittest.TestCase):
     def test_old_open_critical_still_requests_changes(self):
         self.check([finding("critical", comment_id=5)], [], False, "REQUEST_CHANGES", "REQUEST_CHANGES")
 
+    def test_changes_already_requested_are_not_requested_again_without_news(self):
+        old = finding("critical", comment_id=5)
+        got = verdict([old], [], False, changes_requested=True)
+        self.assertEqual((got["event"], got["would_be"]), (None, "REQUEST_CHANGES"))
+        self.assertEqual(verdict([old, finding()], [], False, changes_requested=True)["event"], "REQUEST_CHANGES")
+        self.assertEqual(verdict([], [], False, changes_requested=True)["event"], "APPROVE")
+
     def test_old_open_normal_finding_is_neither_repeated_nor_approved(self):
         self.check([finding(comment_id=5)], [], False, None, None)
 
@@ -92,7 +110,7 @@ class Payload(unittest.TestCase):
         self.assertEqual(payload([], DIFF, "APPROVE", "abc", "ignored"), {"commit_id": "abc", "event": "APPROVE"})
 
     def test_lines_of_the_diff_go_inline(self):
-        for path, line in (("src/a.js", 1), ("src/a.js", 2), ("src/a.js", 3), ("src/a.js", 21), ("src/a.js", 22), ("new file.js", 1), ("end.js", 1), ("end.js", 2)):
+        for path, line in (("src/a.js", 1), ("src/a.js", 2), ("src/a.js", 3), ("src/a.js", 21), ("src/a.js", 22), ("new file.js", 1), ("end.js", 1), ("end.js", 2), ("trick.js", 9)):
             with self.subTest((path, line)):
                 got = payload([finding(path=path, line=line)], DIFF, "COMMENT", "abc", "sum")
                 self.assertEqual(got["comments"], [{"path": path, "line": line, "side": "RIGHT", "body": "text"}])
@@ -158,7 +176,7 @@ class Send(unittest.TestCase):
     def run_cli(self, *args, mode="", findings=None, **review):
         findings = [finding(body="ığüşöç"), finding(line=99, id="g")] if findings is None else findings
         data = {"owner": "o", "repo": "r", "number": 12, "head": "abc", "diff": os.path.join(self.dir, "pr.diff"),
-                "summary": "özet", "skipped": [], "own_pr": False, "findings": findings}
+                "summary": "özet", "skipped": [], "own_pr": False, "changes_requested": False, "sonar": None, "findings": findings}
         text = json.dumps(dict(data, **review), ensure_ascii=False)
         env = dict(os.environ, PATH=self.dir + os.pathsep + os.environ["PATH"], FAKE_MODE=mode)
         env.pop("PYTHONIOENCODING", None)
@@ -182,6 +200,21 @@ class Send(unittest.TestCase):
         for text in ("COMMENT", "src/a.js:2", "ığüşöç", "özet"):
             self.assertIn(text, got.stdout)
         self.assertEqual(self.calls(), [])
+
+    def test_a_failed_sonar_result_blocks_the_approval_and_is_named(self):
+        for ran in (True, False):
+            failed = {"ran": ran, "ok": False, "reasons": ["new_coverage is 66.7, the limit is 80"]}
+            with self.subTest(ran):
+                got = self.run_cli("preview", findings=[], sonar=failed)
+                self.assertIn("nothing to send", got.stdout)
+                self.assertIn("66.7", got.stdout)
+        self.assertIn("APPROVE", self.run_cli("preview", findings=[], sonar={"ran": True, "ok": True, "reasons": []}).stdout)
+
+    def test_a_review_that_forgets_sonar_is_refused(self):
+        got = subprocess.run([sys.executable, os.path.join(SCRIPTS, "post_review.py"), "preview"], input=json.dumps(
+            {"findings": [], "skipped": [], "own_pr": False, "changes_requested": False}), capture_output=True, encoding="utf-8")
+        self.assertEqual((got.returncode, got.stdout), (2, ""))
+        self.assertIn("sonar", got.stderr)
 
     def test_without_confirmation_nothing_is_sent(self):
         self.assertEqual(self.run_cli("send").returncode, 2)
