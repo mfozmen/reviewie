@@ -52,8 +52,8 @@ GitHub allows only comments on your own pull request.
 
 ## After new commits
 
-Run it again. It reads only the new commits, marks earlier findings as resolved or still
-open, and never posts one twice. Tests, coverage and SonarQube still look at the whole pull
+Run it again. It reads only what is new since your last review on GitHub, checks
+whether earlier findings are fixed, and never posts one twice. Tests, coverage and SonarQube still look at the whole pull
 request, because a new commit can break old code.
 
 ## What it asks first
@@ -70,7 +70,9 @@ It never pushes, merges or changes the pull request's code.
 - SonarQube Community has no data-flow security analysis. The security agent reads for the
   same problems and does not fully replace it.
 
-Languages, reports and what was reviewed are kept in `~/.claude/reviewie`.
+Your two languages and the login of its own SonarQube are kept in `~/.claude/reviewie`.
+Nothing is kept per pull request: what you reviewed is read from GitHub, so it works from any
+machine. A review that sent nothing leaves no trace, and the next one starts over.
 
 ## Development
 

@@ -1,6 +1,6 @@
 {
   "name": "reviewie",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Review a GitHub pull request from its link: explains it simply, runs it, judges every test, checks mutation testing and a local SonarQube, then posts one review after you say yes. A Claude Code plugin.",
   "author": {
     "name": "Mehmet Fahri Özmen"

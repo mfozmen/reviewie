@@ -57,7 +57,7 @@ diff --git a/trick.js b/trick.js
 
 def finding(severity="normal", path="src/a.js", line=2, **more):
     return dict({"id": "f", "path": path, "line": line, "title": "t", "severity": severity,
-                 "status": "open", "comment_id": None, "body": "text"}, **more)
+                 "comment_id": None, "body": "text"}, **more)
 
 
 class Verdict(unittest.TestCase):
@@ -74,9 +74,6 @@ class Verdict(unittest.TestCase):
 
     def test_nothing_approves(self):
         self.check([], [], False, "APPROVE", "APPROVE")
-
-    def test_resolved_findings_do_not_count(self):
-        self.check([finding("critical", status="resolved", comment_id=1)], [], False, "APPROVE", "APPROVE")
 
     def test_a_skipped_step_blocks_approval_and_is_named(self):
         self.assertIn("mutation", self.check([], ["mutation"], False, None, None)["why"])
@@ -124,9 +121,8 @@ class Payload(unittest.TestCase):
                 self.assertIn(f"`{path}:{line}`" if line else f"`{path}`", got["body"])
                 self.assertIn("text", got["body"])
 
-    def test_old_and_resolved_findings_are_not_posted_again(self):
-        old = [finding(comment_id=5), finding(status="resolved")]
-        got = payload(old, DIFF, "REQUEST_CHANGES", "abc", "sum")
+    def test_old_findings_are_not_posted_again(self):
+        got = payload([finding(comment_id=5)], DIFF, "REQUEST_CHANGES", "abc", "sum")
         self.assertEqual((got["comments"], got["body"]), ([], "sum"))
 
     def test_text_is_required_unless_approving(self):
@@ -147,10 +143,6 @@ if "--input" in args:
     if mode == "post-fails":
         sys.exit("HTTP 422")
     print(json.dumps({"id": 900, "html_url": "https://github.com/o/r/pull/12#pullrequestreview-900"}))
-elif "/reviews/900/comments" in " ".join(args):
-    if mode == "comments-fail":
-        sys.exit("HTTP 500")
-    print(json.dumps([{"id": 501, "path": "src/a.js", "body": "\\u0131\\u011f\\u00fc\\u015f\\u00f6\\u00e7"}]))
 else:
     if mode == "down":
         sys.exit("HTTP 503")
@@ -224,7 +216,7 @@ class Send(unittest.TestCase):
         self.assertEqual(self.run_cli("send").returncode, 2)
         self.assertEqual(self.calls(), [])
 
-    def test_sends_one_review_and_returns_the_comment_ids(self):
+    def test_sends_one_review_and_prints_its_link(self):
         got = self.run_cli("send", "--confirmed")
         self.assertEqual(got.returncode, 0, got.stderr)
         [post] = self.posts()
@@ -232,10 +224,7 @@ class Send(unittest.TestCase):
         sent = json.loads(post["body"])
         self.assertEqual((sent["event"], sent["commit_id"]), ("COMMENT", "abc"))
         self.assertEqual(sent["comments"][0]["body"], "ığüşöç")
-        result = json.loads(got.stdout)
-        self.assertEqual(result["url"], "https://github.com/o/r/pull/12#pullrequestreview-900")
-        self.assertEqual([f["comment_id"] for f in result["findings"]], [501, "review-900"])
-        self.assertEqual((result["head"], result["skipped"], result["findings"][0]["body"]), ("abc", [], "ığüşöç"))
+        self.assertEqual(got.stdout.strip(), "https://github.com/o/r/pull/12#pullrequestreview-900")
 
     def test_a_moved_head_sends_nothing(self):
         self.assertEqual(self.run_cli("send", "--confirmed", mode="moved").returncode, 3)
@@ -252,16 +241,11 @@ class Send(unittest.TestCase):
         self.assertEqual((got.returncode, got.stdout), (4, ""))
         self.assertIn("422", got.stderr)
 
-    def test_a_sent_review_is_a_success_even_when_the_ids_cannot_be_read(self):
-        got = self.run_cli("send", "--confirmed", mode="comments-fail")
-        self.assertEqual(got.returncode, 0, got.stderr)
-        self.assertEqual({f["comment_id"] for f in json.loads(got.stdout)["findings"]}, {"review-900"})
-
-    def test_a_wrong_status_or_severity_never_softens_the_verdict(self):
-        for bad in ({"status": "confirmed"}, {"severity": "Critical"}):
+    def test_a_wrong_severity_never_softens_the_verdict(self):
+        for bad in ("Critical", "high", None):
             for command in (["preview"], ["send", "--confirmed"]):
                 with self.subTest((bad, command)):
-                    got = self.run_cli(*command, findings=[dict(finding("critical"), **bad)])
+                    got = self.run_cli(*command, findings=[finding(bad)])
                     self.assertEqual((got.returncode, got.stdout), (2, ""))
         self.assertEqual(self.posts(), [])
 

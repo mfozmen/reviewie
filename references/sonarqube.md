@@ -8,7 +8,9 @@ On Git Bash, set `MSYS_NO_PATHCONV=1` before `docker run`.
   images whose name is `sonarqube`. A server that runs without Docker answers on
   `http://localhost:9000/api/system/status`.
 - Running: use it. Stopped: `docker start <name>`. Prefer `reviewie-sonarqube`.
-- None: start one, on the next free port when 9000 is taken.
+- None: start one. When 9000 is taken, use the next free port on the left side of
+  `-p 127.0.0.1:<port>:9000`, and that port in every address that you call yourself. The
+  scanner shares the container's network and keeps `localhost:9000`.
 
 ```
 docker run -d --name reviewie-sonarqube --label reviewie -p 127.0.0.1:9000:9000 \
@@ -47,8 +49,8 @@ command line.
 
 ## 4. Scan
 
-The project key is `reviewie:<owner>:<repo>`. Never scan into another one. If it does not
-exist: `POST /api/projects/create?project=K&name=K`, then
+The project key is `reviewie:<owner>:<repo>:<n>`, so that two reviews at once do not mix.
+Never scan into another one. If it does not exist: `POST /api/projects/create?project=K&name=K`, then
 `POST /api/new_code_periods/set?project=K&type=PREVIOUS_VERSION`.
 
 Community Build cannot analyse a pull request, so scan twice, **always both and in this
@@ -94,3 +96,9 @@ limit.
   `post_review.py` then gives no approval.
 - `issues` are leads, not findings: verify them like any other.
 - `new_coverage` below 100: the tests agent explains the lines.
+
+## 6. Clean up
+
+Both scans are made again on every review, so nothing is worth keeping: when the review is
+over, `POST /api/projects/delete?project=K`, only with the exact key from step 4. If the
+server refuses, leave the project and tell the user its name.
