@@ -14,6 +14,9 @@ review after you say yes.
 This also installs [testsie](https://github.com/mfozmen/testsie) and
 [commentie](https://github.com/mfozmen/commentie), which reviewie uses.
 
+The review agents run on Sonnet to keep the cost down; the rest uses the model of your
+session.
+
 You need `git`, [`gh`](https://cli.github.com) signed in, Python 3, and Docker for
 SonarQube.
 

@@ -1,6 +1,7 @@
 ---
 name: tests
 description: Judges every test case of a pull request, one by one, and finds the missing ones, with testsie. Started by /reviewie:review.
+model: sonnet
 tools: Read, Grep, Glob, Bash, Write, Skill
 ---
 

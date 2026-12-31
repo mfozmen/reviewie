@@ -1,6 +1,7 @@
 ---
 name: mutation
 description: Runs mutation testing on the code a pull request changes, with testsie, and reports the real gaps. Started by /reviewie:review.
+model: sonnet
 tools: Read, Grep, Glob, Bash, Write, Edit, Skill
 ---
 

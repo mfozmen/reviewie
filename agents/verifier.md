@@ -1,6 +1,7 @@
 ---
 name: verifier
 description: Tries to disprove one review finding against the code. Started by /reviewie:review.
+model: sonnet
 tools: Read, Grep, Glob, Bash
 ---
 

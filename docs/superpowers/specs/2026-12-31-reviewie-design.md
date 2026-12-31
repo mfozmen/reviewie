@@ -67,6 +67,11 @@ The plugin's own data folder is not used, because uninstalling deletes it *(call
    | mutation | surviving mutants and tests that catch nothing | `testsie:mutate` |
    | comments | added comments, only if the diff adds any | `commentie:comment-critic` |
 
+   They all run on Sonnet, the verifier too, whatever model the user's session has: about
+   14 of them start in one review, and in the trials Sonnet found the planted bug and real
+   ones. Not Haiku for the verifier: a finding it wrongly disproves is lost without a trace.
+   commentie chooses its own model. The user's session weighs the findings.
+
    Subagents that change files (mutation) work in their own copy, so they do not
    disturb the others.
 7. **Scan.** SonarQube, and OSV-Scanner when a dependency file changed.
