@@ -75,7 +75,7 @@ The plugin's own data folder is not used, because uninstalling deletes it *(call
    No answer means it does not run.
 9. **Verify.** A separate subagent tries to disprove each finding against the code.
    What it disproves is dropped. What stays unproven goes to the local report only.
-10. **Show and ask.** Show the verdict and every comment as it will be posted. The
+10. **Show and ask.** Say what the PR does, then the verdict and every comment as it will be posted. The
     user can drop or edit any. Send only on a yes.
 11. **Post.** One call to the GitHub reviews API with the verdict and all comments.
     If the head moved since the review, say so and offer an incremental run instead.

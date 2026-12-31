@@ -39,7 +39,7 @@ in. `/reviewie:setup` changes them.
    changed dependencies with OSV-Scanner.
 5. **Tries it end to end** with real calls.
 6. **Checks each finding again** and drops what it cannot prove.
-7. **Shows you** the verdict and every comment. Nothing is sent before your yes.
+7. **Shows you** what the pull request does, the verdict and every comment. Nothing is sent before your yes.
 
 | Result | Sent |
 |---|---|

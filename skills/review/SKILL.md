@@ -58,7 +58,7 @@ If you do not know how well the user knows this project, ask, one question at a 
 two at most. Then explain the pull request as to someone on their first day: what the
 problem was, what changes, who is affected, what to watch. Short sentences, a small example
 where it helps, every project word explained once. On an incremental run, explain only what
-is new. This is for the user and is never posted.
+is new. This is for the user and is never posted. Keep it: step 10 shows it again.
 
 ## 3. May it run?
 
@@ -147,11 +147,19 @@ user's own last review here, `COMMENTED` ones aside, is `CHANGES_REQUESTED`. `so
 answer of `sonar.py`, never your summary of it, and `null` only when the pull request has no
 code to scan or no scan could be made; then `sonar` is on `skipped`, if it should have run.
 
-Run `python post_review.py preview < review.json` and show the user its whole output, what
-was skipped and why, and in one line each what the checks found and what stayed in the
-report. Then list the comment warnings from
-commentie, left out unless the user picks some. Ask whether to send, change or drop
-anything. A dropped finding leaves `review.json`. After a change, show the preview again.
+Run `python post_review.py preview < review.json`. The user may read only this message, so
+it stands on its own, in this order:
+
+1. **What the pull request does**: the explanation of step 2, corrected by what the review
+   taught you. Never leave it out or point back to it, also when there is nothing to send.
+2. **The conclusion** in one or two plain sentences: is it good to merge, and if not, what is
+   the main reason.
+3. The whole output of the preview.
+4. What was skipped and why, and in one line each what the checks found and what stayed in
+   the report.
+
+Then list the comment warnings from commentie, left out unless the user picks some. Ask
+whether to send, change or drop anything. A dropped finding leaves `review.json`. After a change, show the preview again.
 
 When only a skipped step stands in the way of an approval, say which. The user may accept
 that; then take it off the list. A Sonar result they accept becomes `null`.
