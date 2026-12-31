@@ -5,7 +5,7 @@ usage: python post_review.py preview < review.json
 
 review.json: owner, repo, number, head, diff (full path of the written diff),
 summary (one sentence in the comment language), skipped, own_pr,
-changes_requested (from history.py), findings (all that are open now),
+changes_requested (the user's last review, comments aside, requested changes), findings (all that are open now),
 sonar (the answer of sonar.py; null when no scan applies or the user accepted it).
 A finding that already has a comment_id was posted before and is not repeated.
 send prints the link of the review.

@@ -121,8 +121,8 @@ review, and one written by hand counts too.
   push), review everything again, but still do not repeat old findings.
 - If there is no new commit, say so and stop.
 
-State is saved after the review is posted, when there was nothing to post, and when new
-commits stopped the posting. Not when the user says no.
+A review that sent nothing leaves no trace, and the next one starts over. A step that was
+skipped last time is not remembered either; the preview names it while it matters.
 
 ## SonarQube
 
@@ -189,7 +189,7 @@ analysis, and the security subagent does not fully replace it.
 | `skills/setup/SKILL.md` | Languages |
 | `agents/` | correctness, security, tests, mutation, verifier |
 | `references/sonarqube.md` | Finding, starting, scanning, reading |
-| `scripts/` | Stdlib Python for what must not be guessed: state and Sonar result reading |
+| `scripts/` | Stdlib Python for what must not be guessed: which commits to read, the verdict and the Sonar result |
 | `tests/`, `evals/` | Script tests; a small PR with planted problems and the expected findings |
 | `package.json` | npm package `reviewie` |
 
