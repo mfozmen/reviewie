@@ -9,6 +9,7 @@ argument-hint: "[PR link | number]"
 Pull request: `$ARGUMENTS`
 
 Scripts are in `${CLAUDE_PLUGIN_ROOT}/scripts` (`python3` where `python` is missing).
+Run them in Bash; PowerShell has no `<`, so wrap the command in `cmd /c "..."` there.
 Files are in `~/.claude/reviewie`.
 
 **Always:**
@@ -37,10 +38,10 @@ Files are in `~/.claude/reviewie`.
   `git fetch origin pull/<n>/head` and check out the head commit. Not a shallow clone. In
   the user's own clone of that repo, add `-- --reference-if-able <path> --dissociate`.
 - `base` is the commit of `origin/<baseRefName>` (`git rev-parse`), `head` is `headRefOid`.
-- `python state.py plan <owner/repo/n> <head> <dir>`:
+- In the clone, `python state.py plan <owner/repo/n> <head>`:
   - `nothing`: say there is no new commit, list the open findings, stop.
   - `full`: the range is `<base>...<head>`, written as `<merge base>..<head>`.
-  - `incremental`: read only `python state.py files <dir> <since> <base> <head>`; the range
+  - `incremental`: read only `python state.py files <since> <base> <head>`; the range
     is `<since>..<head>`. Say how many commits are new.
 - Checks that already failed on GitHub: find out why in step 5. One that no finding explains
   goes on `skipped` as `CI: <name>`.
@@ -124,7 +125,7 @@ this command, exactly, so that the user's git settings and the shell cannot chan
 `git -c core.quotePath=false diff --no-ext-diff --no-color -U3 --src-prefix=a/ --dst-prefix=b/ --output=<absolute path>/pr.diff <base>...<head>`
 
 ```json
-{"owner": "o", "repo": "r", "number": 12, "head": "<sha>", "diff": "pr.diff",
+{"owner": "o", "repo": "r", "number": 12, "head": "<sha>", "diff": "<full path>/pr.diff",
  "summary": "one sentence in the comment language", "skipped": [], "own_pr": false,
  "findings": [{"id": "f1", "path": "src/a.js", "line": 12, "title": "...",
    "severity": "critical", "status": "open", "comment_id": null, "body": "..."}]}
@@ -133,7 +134,7 @@ this command, exactly, so that the user's git settings and the shell cannot chan
 `findings` holds the new ones and all earlier ones, with their `comment_id`. `own_pr`
 compares the author with `gh api user --jq .login`.
 
-Run `python post_review.py preview <review.json>` and show the user its whole output, what
+Run `python post_review.py preview < review.json` and show the user its whole output, what
 was skipped and why, and where the report is. Then list the comment warnings from
 commentie, left out unless the user picks some. Ask whether to send, change or drop
 anything. After a change, show the preview again.
@@ -147,17 +148,17 @@ approve or dismiss it.
 
 ## 11. Send
 
-On a clear yes: `python post_review.py send <review.json> --confirmed`.
+On a clear yes: `python post_review.py send --confirmed < review.json > sent.json`.
 
-- Exit 0: it wrote the comment ids into `review.json`. Run
-  `python state.py save <base> <review.json>` and give the user the link.
-- Exit 3: new commits arrived and nothing was sent. Save the state the same way, and offer to
-  review them. The unsent findings are posted with that review.
+- Exit 0: `sent.json` is the review with its `url` and the new comment ids. Run
+  `python state.py save <base> < sent.json` and give the user the link.
+- Exit 3: new commits arrived and nothing was sent. Save the state from `review.json`, and
+  offer to review them. The unsent findings are posted with that review.
 - Exit 4: show the error. Do not try another way to post, and save nothing.
 
-Nothing to send: save the state the same way. The user said no: save nothing.
+Nothing to send: save the state from `review.json`. The user said no: save nothing.
 
 ## 12. Clean up
 
-Delete the clone, the copies the agents left behind and `review.json`, and stop what you started, also when a step
+Delete the clone, the copies the agents left behind, `review.json` and `sent.json`, and stop what you started, also when a step
 failed. Leave SonarQube running and keep the report.

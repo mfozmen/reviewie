@@ -112,8 +112,9 @@ class Payload(unittest.TestCase):
         self.assertEqual((got["comments"], got["body"]), ([], "sum"))
 
     def test_text_is_required_unless_approving(self):
+        found = [finding()]
         with self.assertRaises(ValueError):
-            payload([finding()], DIFF, "COMMENT", "abc", " ")
+            payload(found, DIFF, "COMMENT", "abc", " ")
 
 
 FAKE_GH = '''
@@ -156,14 +157,14 @@ class Send(unittest.TestCase):
 
     def run_cli(self, *args, mode="", findings=None, **review):
         findings = [finding(body="ığüşöç"), finding(line=99, id="g")] if findings is None else findings
-        data = {"owner": "o", "repo": "r", "number": 12, "head": "abc", "diff": "pr.diff",
+        data = {"owner": "o", "repo": "r", "number": 12, "head": "abc", "diff": os.path.join(self.dir, "pr.diff"),
                 "summary": "özet", "skipped": [], "own_pr": False, "findings": findings}
-        self.write("review.json", json.dumps(dict(data, **review)))
+        text = json.dumps(dict(data, **review), ensure_ascii=False)
         env = dict(os.environ, PATH=self.dir + os.pathsep + os.environ["PATH"], FAKE_MODE=mode)
         env.pop("PYTHONIOENCODING", None)
         env.pop("PYTHONUTF8", None)
-        return subprocess.run([sys.executable, os.path.join(SCRIPTS, "post_review.py"), args[0],
-                               os.path.join(self.dir, "review.json"), *args[1:]], capture_output=True, encoding="utf-8", env=env)
+        return subprocess.run([sys.executable, os.path.join(SCRIPTS, "post_review.py"), *args],
+                              input=text, capture_output=True, encoding="utf-8", env=env)
 
     def calls(self):
         path = os.path.join(self.dir, "calls.jsonl")
@@ -194,7 +195,10 @@ class Send(unittest.TestCase):
         sent = json.loads(post["body"])
         self.assertEqual((sent["event"], sent["commit_id"]), ("COMMENT", "abc"))
         self.assertEqual(sent["comments"][0]["body"], "ığüşöç")
-        self.assertEqual(got.stdout.strip(), "https://github.com/o/r/pull/12#pullrequestreview-900")
+        result = json.loads(got.stdout)
+        self.assertEqual(result["url"], "https://github.com/o/r/pull/12#pullrequestreview-900")
+        self.assertEqual([f["comment_id"] for f in result["findings"]], [501, "review-900"])
+        self.assertEqual((result["head"], result["skipped"], result["findings"][0]["body"]), ("abc", [], "ığüşöç"))
 
     def test_a_moved_head_sends_nothing(self):
         self.assertEqual(self.run_cli("send", "--confirmed", mode="moved").returncode, 3)
@@ -214,8 +218,7 @@ class Send(unittest.TestCase):
     def test_a_sent_review_is_a_success_even_when_the_ids_cannot_be_read(self):
         got = self.run_cli("send", "--confirmed", mode="comments-fail")
         self.assertEqual(got.returncode, 0, got.stderr)
-        with open(os.path.join(self.dir, "review.json"), encoding="utf-8") as f:
-            self.assertEqual({x["comment_id"] for x in json.load(f)["findings"]}, {"review-900"})
+        self.assertEqual({f["comment_id"] for f in json.loads(got.stdout)["findings"]}, {"review-900"})
 
     def test_a_wrong_status_or_severity_never_softens_the_verdict(self):
         for bad in ({"status": "confirmed"}, {"severity": "Critical"}):
@@ -230,11 +233,6 @@ class Send(unittest.TestCase):
             self.write("pr.diff", text)
             with self.subTest(text[:12]):
                 self.assertEqual(self.run_cli("preview").returncode, 2)
-
-    def test_the_comment_ids_are_kept_in_the_review_file(self):
-        self.run_cli("send", "--confirmed")
-        with open(os.path.join(self.dir, "review.json"), encoding="utf-8") as f:
-            self.assertEqual([x["comment_id"] for x in json.load(f)["findings"]], [501, "review-900"])
 
     def test_no_verdict_means_nothing_to_send(self):
         got = self.run_cli("send", "--confirmed", findings=[], skipped=["e2e"])
