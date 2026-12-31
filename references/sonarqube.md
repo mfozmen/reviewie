@@ -5,10 +5,11 @@ On Git Bash, set `MSYS_NO_PATHCONV=1` before `docker run`.
 ## 1. Find one
 
 - `docker ps -a --format '{{.Names}} {{.Image}} {{.Status}} {{.Ports}}'`, and keep the
-  images whose name is `sonarqube`. A server that runs without Docker answers on
-  `http://localhost:9000/api/system/status`.
+  images whose name is `sonarqube`. A server that runs without Docker counts
+  only when the user names it.
 - `reviewie-sonarqube`: use it, with `docker start` first when it is stopped.
-- Only another one: **ask first.** Name it, say whether it is running, and that reviewie
+- Only another one: **ask first**, unless the user already answered in step 2 of the review.
+  Name it, say whether it is running, and that reviewie
   adds one project to it and deletes that project afterwards. Yes: use it, and start it if
   it is stopped. Anything but a clear yes: leave it alone and start your own.
 - None, or not allowed: start one. When 9000 is taken, use the next free port on the left side of
@@ -35,7 +36,7 @@ Outdated:
 - `reviewie-sonarqube`: pull the new image, remove the container, start it again with
   the same volumes. If the status is `DB_MIGRATION_NEEDED`, call
   `POST /api/system/migrate_db` and wait for `UP`.
-- Any other server: **ask first.** It holds the user's own projects and the upgrade
+- Any other server: **ask first**, unless already answered. It holds the user's own projects and the upgrade
   cannot be undone. If the user says no, use it as it is and say so in the report.
 
 ## 3. Token

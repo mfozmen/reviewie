@@ -206,15 +206,21 @@ class Send(unittest.TestCase):
         issues = [{"path": "src/a.js", "line": 2, "rule": "js:S1", "message": "covered one"},
                   {"path": "src/a.js", "line": 1, "rule": "js:S1", "message": "forgotten one"},
                   {"path": "src/a.js", "line": 2, "rule": "js:S2", "message": "same line, other problem"},
+                  {"path": "src/a.js", "line": 1, "rule": "js:S3", "message": "covered by the second"},
+                  {"path": "src/a.js", "line": 1, "rule": "js:S4", "message": "covered by its second rule"},
+                  {"path": "trick.js", "line": 9, "rule": "js:S9", "message": "same rule, other file"},
                   {"path": "src/a.js", "line": 99, "rule": "js:S1", "message": "outside the diff"},
                   {"path": "src/other.js", "line": 1, "rule": "js:S1", "message": "untouched file"},
                   {"path": "src/a.js", "line": None, "rule": "js:S1", "message": "whole file"}]
         sonar = {"ran": True, "ok": True, "reasons": [], "issues": issues}
         for old in (None, 5):
-            got = self.run_cli("preview", findings=[finding(rules=["js:S1"], comment_id=old)], sonar=sonar).stdout
+            got = self.run_cli("preview", findings=[
+                finding(rules=["js:S1"], comment_id=old), finding(line=1, rules=["js:S3", "js:S4"]),
+                finding(line=9, rules=["js:S9"])], sonar=sonar).stdout
             self.assertIn("Sonar issues without a comment:\n  src/a.js:1 forgotten one\n"
-                          "  src/a.js:2 same line, other problem\n", got)
-            for text in ("covered one", "outside the diff", "untouched file", "whole file"):
+                          "  src/a.js:2 same line, other problem\n"
+                          "  trick.js:9 same rule, other file\n", got)
+            for text in ("covered one", "covered by", "outside the diff", "untouched file", "whole file"):
                 self.assertNotIn(text, got)
         self.assertNotIn("Sonar issues", self.run_cli(
             "preview", findings=[finding(rules=["js:S1"])], sonar=dict(sonar, issues=issues[:1])).stdout)

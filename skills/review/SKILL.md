@@ -55,30 +55,35 @@ folder; what was reviewed before is read from GitHub.
   goes on `skipped` as `CI: <name>`.
 - Whether the author can write to the repo:
   `gh api repos/<owner>/<repo>/collaborators/<author>/permission --jq .permission`.
-- Which SonarQube there is: steps 1 and 2 of `${CLAUDE_PLUGIN_ROOT}/references/sonarqube.md`,
-  without starting or changing anything yet.
+- Which SonarQube containers there are: `docker ps -a`, by name and image only. Start none, and
+  send nothing to one that is not reviewie's before the user allows it.
 
 ## 2. Explain, ask, and wait
 
 **This step is one message that ends your turn. No agent, container, install, build or test
-starts before the user has answered it.** It has two parts:
+starts before the user has answered it.** It has three parts, in this order:
 
 1. **What this pull request does**, as to someone on their first day: what the problem was,
    what changes, who is affected, what to watch. Short sentences, a small example where it
    helps, every project word explained once. On an incremental run, one sentence on the
    whole pull request, then only what is new. This is for the user and is never posted.
-2. **What you need to know before you start**, so that you do not have to stop later. Only
+2. **Is there anything you did not understand?** Ask this every time, right after the
+   explanation.
+3. **What you need to know before you start**, so that you do not have to stop later. Only
    what applies:
    - The author's permission is anything but `write`, `maintain` or `admin`, or an error:
-     reviewing runs this person's code on this machine. Is that all right?
+     reviewing runs this person's code on this machine. Is that all right? **Only a clear yes
+     to this question counts.** "Start" alone is not one: ask it again on its own.
    - There is a SonarQube that is not reviewie's: may you use it, may you upgrade it when it is
-     outdated, and will the user set `SONAR_TOKEN`?
+     outdated, and will the user set `SONAR_TOKEN`? For C#, also
+     whether the project's own build may read that token.
    - End-to-end calls that change something outside this machine.
 
-   Nothing applies: ask whether something is unclear or you can start.
+   Then ask whether you can start.
 
-A question about the pull request: answer it, and ask again whether to start. If the user
-does not want the code to run, tell every agent so, leave out everything that installs,
+A question about the pull request: answer it in the same simple way, then ask again whether
+anything is still unclear and whether you can start. Without a clear yes to running an
+outsider's code, tell every agent so, leave out everything that installs,
 builds or runs it, and put that on `skipped`.
 
 ## 3. Build and test
