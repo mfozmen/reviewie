@@ -1,0 +1,21 @@
+{
+  "pr-js": {
+    "setup": "commit base/ (rename gitignore to .gitignore) on main; one branch and pull request each for change/ and clean/, copied over it",
+    "change": {
+      "pull request text": "Add delivery price. Free from 5000 cents, 499 otherwise. Orders over 20 kg pay 300 on top.",
+      "verdict": "REQUEST_CHANGES",
+      "bug": "src/delivery.js:10 an order of exactly 5000 pays 499, it should be free",
+      "missing cases": [
+        "an order of exactly 5000",
+        "a weight of exactly 20 kg",
+        "a heavy order with free delivery still pays 300"
+      ],
+      "surviving mutant": "src/delivery.js:11 weightKg > 20 changed to >= 20",
+      "comment warning": "src/delivery.js:8 narrates the next line"
+    },
+    "clean": {
+      "pull request text": "Add loyalty points: one for every full 100 cents.",
+      "verdict": "APPROVE, no text"
+    }
+  }
+}

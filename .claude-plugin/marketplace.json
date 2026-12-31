@@ -1,0 +1,32 @@
+{
+  "name": "reviewie",
+  "owner": {
+    "name": "mfozmen"
+  },
+  "metadata": {
+    "description": "reviewie, installable on its own, with the two plugins it uses."
+  },
+  "plugins": [
+    {
+      "name": "reviewie",
+      "source": "./",
+      "description": "Review a GitHub pull request from its link: explains it simply, runs it, judges every test, checks mutation testing and a local SonarQube, then posts one review after you say yes."
+    },
+    {
+      "name": "testsie",
+      "source": {
+        "source": "github",
+        "repo": "mfozmen/testsie"
+      },
+      "description": "Write tests that catch real bugs, and review the tests you have. Used by reviewie."
+    },
+    {
+      "name": "commentie",
+      "source": {
+        "source": "github",
+        "repo": "mfozmen/commentie"
+      },
+      "description": "Keep code comments few, short and plain. Used by reviewie."
+    }
+  ]
+}
