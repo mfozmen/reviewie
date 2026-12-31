@@ -24,7 +24,7 @@ class Repo(unittest.TestCase):
         self.base = self.commit("a.txt", "base")
         self.git("switch", "-qc", "pr")
         self.first = self.commit("a.txt", "first")
-        self.state = {"head": self.first, "base": self.base, "findings": [OPEN, DONE]}
+        self.state = {"head": self.first, "base": self.base, "findings": [OPEN, DONE], "skipped": []}
 
     def git(self, *args):
         who = ["-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false"]
@@ -55,6 +55,14 @@ class Plan(Repo):
         got = state.plan(self.state, head, self.repo)
         self.assertEqual((got["mode"], got["since"], got["open"]), ("full", None, [OPEN]))
 
+    def test_a_step_skipped_last_time_is_not_forgotten(self):
+        skipped = dict(self.state, skipped=["mutation"])
+        for head in (self.first, self.commit("a.txt", "second")):
+            got = state.plan(skipped, head, self.repo)
+            with self.subTest(head):
+                self.assertEqual((got["mode"], got["since"], got["open"]), ("full", None, [OPEN]))
+                self.assertIn("mutation", got["reason"])
+
     def test_unknown_old_commit_is_full(self):
         got = state.plan(dict(self.state, head="1" * 40), self.first, self.repo)
         self.assertEqual((got["mode"], got["open"]), ("full", [OPEN]))
@@ -73,6 +81,14 @@ class Files(Repo):
         head = self.commit("ödeme.txt", "ours")
         self.assertEqual(state.files_to_read(self.repo, self.first, main, head), ["ödeme.txt"])
 
+    def test_a_file_the_pr_took_back_is_left_out_even_when_main_changed_it(self):
+        self.commit("a.txt", "second")
+        self.git("switch", "-q", "main")
+        main = self.commit("a.txt", "main moved on")
+        self.git("switch", "-q", "pr")
+        head = self.commit("a.txt", "base")
+        self.assertEqual(state.files_to_read(self.repo, self.first, main, head), [])
+
     def test_leaves_out_pr_files_that_did_not_change_since(self):
         head = self.commit("b.txt", "second")
         self.assertEqual(state.files_to_read(self.repo, self.first, self.base, head), ["b.txt"])
@@ -84,21 +100,31 @@ class Save(Repo):
         return subprocess.run([sys.executable, os.path.join(SCRIPTS, "state.py"), *args],
                               capture_output=True, text=True, encoding="utf-8", env=env)
 
-    def findings(self, value):
-        path = os.path.join(self.repo, "f.json")
+    def review(self, findings, skipped=()):
+        path = os.path.join(self.repo, "review.json")
         with open(path, "w", encoding="utf-8") as f:
-            json.dump(value, f)
+            json.dump({"owner": "O", "repo": "r", "number": 12, "head": self.first,
+                       "findings": findings, "skipped": list(skipped)}, f)
         return path
 
     def test_saved_state_drives_the_next_plan(self):
-        saved = self.cli("save", "O/r/12", self.first, self.base, self.findings([OPEN, DONE]))
+        saved = self.cli("save", self.base, self.review([OPEN, DONE]))
         self.assertEqual(saved.returncode, 0, saved.stderr)
         head = self.commit("a.txt", "second")
         got = json.loads(self.cli("plan", "o/R/12", head, self.repo).stdout)
         self.assertEqual((got["mode"], got["since"], got["open"]), ("incremental", self.first, [OPEN]))
 
+    def test_saved_skipped_steps_make_the_next_review_full(self):
+        self.cli("save", self.base, self.review([OPEN], ["mutation"]))
+        got = json.loads(self.cli("plan", "o/r/12", self.first, self.repo).stdout)
+        self.assertEqual(got["mode"], "full")
+
     def test_names_that_differ_only_in_the_split_do_not_share_state(self):
         self.assertNotEqual(state.path_for("a-b/c/1"), state.path_for("a/b-c/1"))
+        self.assertNotEqual(state.path_for("a_b/c/1"), state.path_for("a/b_c/1"))
+
+    def test_the_case_of_a_name_does_not_matter(self):
+        self.assertEqual(str(state.path_for("Own/Repo/1")), str(state.path_for("own/repo/1")))
 
     def test_a_key_cannot_leave_the_state_folder(self):
         for bad in ("../x/1", "a/../1", "a/b/../1", "a/b", "a/b/x"):
@@ -108,15 +134,17 @@ class Save(Repo):
     def test_a_finding_with_an_unknown_status_or_severity_is_refused(self):
         for bad in (dict(OPEN, status="fixed"), dict(OPEN, severity="high"), {"id": "x"}):
             with self.subTest(bad):
-                got = self.cli("save", "o/r/12", self.first, self.base, self.findings([bad]))
+                got = self.cli("save", self.base, self.review([bad]))
                 self.assertEqual(got.returncode, 2)
-                self.assertFalse(os.path.exists(os.path.join(self.home, ".claude", "reviewie", "state", "o_r_12.json")))
+                self.assertFalse(os.path.exists(os.path.join(self.home, ".claude", "reviewie", "state", "o", "r", "12.json")))
 
     def test_broken_state_file_is_an_error(self):
-        folder = os.path.join(self.home, ".claude", "reviewie", "state")
+        folder = os.path.join(self.home, ".claude", "reviewie", "state", "o", "r")
         os.makedirs(folder)
-        path = os.path.join(folder, "o_r_12.json")
-        for broken in ("{half", "[]", '{"head": 1}'):
+        path = os.path.join(folder, "12.json")
+        good = {"head": self.first, "base": self.base, "skipped": [], "findings": []}
+        for broken in ("{half", "[]", '{"head": 1}', json.dumps(dict(good, skipped=None)),
+                       json.dumps(dict(good, findings=[dict(OPEN, status="fixed")]))):
             with open(path, "w") as f:
                 f.write(broken)
             got = self.cli("plan", "o/r/12", self.first, self.repo)

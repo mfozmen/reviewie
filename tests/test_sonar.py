@@ -54,6 +54,11 @@ class Judge(unittest.TestCase):
         duplicates["actualValue"] = "3.1"
         self.assertFalse(judge(gate, measures, [], 7)["ok"])
 
+    def test_coverage_on_the_limit_passes(self):
+        gate, measures = covered()
+        gate["projectStatus"]["conditions"][0]["actualValue"] = "80"
+        self.assertTrue(judge(gate, measures, [], 7)["ok"])
+
     def test_a_red_gate_fails_even_when_the_numbers_look_fine(self):
         gate, measures = covered()
         gate["projectStatus"]["status"] = "ERROR"
@@ -66,6 +71,11 @@ class Judge(unittest.TestCase):
             with self.subTest(gone):
                 got = judge(gate, measures, [], 7)
                 self.assertEqual((got["ran"], got["ok"]), (False, False))
+
+    def test_seeing_only_a_small_part_of_the_change_did_not_run(self):
+        self.assertFalse(judge(*covered(), [], 500)["ran"])
+        self.assertTrue(judge(*covered(), [], 14)["ran"])
+        self.assertFalse(judge(*covered(), [], 15)["ran"])
 
     def test_no_gate_result_did_not_run(self):
         gate, measures = covered()

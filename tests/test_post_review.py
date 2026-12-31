@@ -33,6 +33,14 @@ diff --git a/new file.js b/new file.js
 +++ b/new file.js\t
 @@ -0,0 +1 @@
 +hi
+diff --git a/end.js b/end.js
+--- a/end.js
++++ b/end.js
+@@ -1 +1,2 @@
+-old
+\\ No newline at end of file
++first
++second
 """
 
 
@@ -84,14 +92,14 @@ class Payload(unittest.TestCase):
         self.assertEqual(payload([], DIFF, "APPROVE", "abc", "ignored"), {"commit_id": "abc", "event": "APPROVE"})
 
     def test_lines_of_the_diff_go_inline(self):
-        for path, line in (("src/a.js", 1), ("src/a.js", 2), ("src/a.js", 3), ("src/a.js", 21), ("src/a.js", 22), ("new file.js", 1)):
+        for path, line in (("src/a.js", 1), ("src/a.js", 2), ("src/a.js", 3), ("src/a.js", 21), ("src/a.js", 22), ("new file.js", 1), ("end.js", 1), ("end.js", 2)):
             with self.subTest((path, line)):
                 got = payload([finding(path=path, line=line)], DIFF, "COMMENT", "abc", "sum")
                 self.assertEqual(got["comments"], [{"path": path, "line": line, "side": "RIGHT", "body": "text"}])
                 self.assertEqual(got["body"], "sum")
 
     def test_other_lines_go_to_the_text(self):
-        for path, line in (("src/a.js", 4), ("src/a.js", 23), ("gone.js", 1), ("b.js", 1), ("src/a.js", None)):
+        for path, line in (("src/a.js", 4), ("src/a.js", 23), ("gone.js", 1), ("b.js", 1), ("end.js", 3), ("src/a.js", None)):
             with self.subTest((path, line)):
                 got = payload([finding(path=path, line=line)], DIFF, "COMMENT", "abc", "sum")
                 self.assertEqual(got["comments"], [])
@@ -125,6 +133,8 @@ elif "/reviews/900/comments" in " ".join(args):
         sys.exit("HTTP 500")
     print(json.dumps([{"id": 501, "path": "src/a.js", "body": "\\u0131\\u011f\\u00fc\\u015f\\u00f6\\u00e7"}]))
 else:
+    if mode == "down":
+        sys.exit("HTTP 503")
     print("moved" if mode == "moved" else "abc")
 '''
 
@@ -184,12 +194,16 @@ class Send(unittest.TestCase):
         sent = json.loads(post["body"])
         self.assertEqual((sent["event"], sent["commit_id"]), ("COMMENT", "abc"))
         self.assertEqual(sent["comments"][0]["body"], "ığüşöç")
-        result = json.loads(got.stdout)
-        self.assertEqual(result["url"], "https://github.com/o/r/pull/12#pullrequestreview-900")
-        self.assertEqual([f["comment_id"] for f in result["findings"]], [501, "review-900"])
+        self.assertEqual(got.stdout.strip(), "https://github.com/o/r/pull/12#pullrequestreview-900")
 
     def test_a_moved_head_sends_nothing(self):
         self.assertEqual(self.run_cli("send", "--confirmed", mode="moved").returncode, 3)
+        self.assertEqual(self.posts(), [])
+
+    def test_a_github_that_does_not_answer_is_not_a_moved_head(self):
+        got = self.run_cli("send", "--confirmed", mode="down")
+        self.assertEqual(got.returncode, 4)
+        self.assertIn("503", got.stderr)
         self.assertEqual(self.posts(), [])
 
     def test_a_refused_review_is_an_error_without_a_result(self):
@@ -200,7 +214,27 @@ class Send(unittest.TestCase):
     def test_a_sent_review_is_a_success_even_when_the_ids_cannot_be_read(self):
         got = self.run_cli("send", "--confirmed", mode="comments-fail")
         self.assertEqual(got.returncode, 0, got.stderr)
-        self.assertEqual({f["comment_id"] for f in json.loads(got.stdout)["findings"]}, {"review-900"})
+        with open(os.path.join(self.dir, "review.json"), encoding="utf-8") as f:
+            self.assertEqual({x["comment_id"] for x in json.load(f)["findings"]}, {"review-900"})
+
+    def test_a_wrong_status_or_severity_never_softens_the_verdict(self):
+        for bad in ({"status": "confirmed"}, {"severity": "Critical"}):
+            for command in (["preview"], ["send", "--confirmed"]):
+                with self.subTest((bad, command)):
+                    got = self.run_cli(*command, findings=[dict(finding("critical"), **bad)])
+                    self.assertEqual((got.returncode, got.stdout), (2, ""))
+        self.assertEqual(self.posts(), [])
+
+    def test_a_diff_that_cannot_be_read_is_an_error(self):
+        for text in ("", DIFF.replace("diff --git", "\x1b[1mdiff --git"), "d\0i\0f\0f\0"):
+            self.write("pr.diff", text)
+            with self.subTest(text[:12]):
+                self.assertEqual(self.run_cli("preview").returncode, 2)
+
+    def test_the_comment_ids_are_kept_in_the_review_file(self):
+        self.run_cli("send", "--confirmed")
+        with open(os.path.join(self.dir, "review.json"), encoding="utf-8") as f:
+            self.assertEqual([x["comment_id"] for x in json.load(f)["findings"]], [501, "review-900"])
 
     def test_no_verdict_means_nothing_to_send(self):
         got = self.run_cli("send", "--confirmed", findings=[], skipped=["e2e"])

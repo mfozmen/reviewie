@@ -2,7 +2,7 @@
 
 usage: python state.py plan <owner/repo/number> <head> <repo dir>
        python state.py files <repo dir> <since> <base> <head>
-       python state.py save <owner/repo/number> <head> <base> <findings.json>
+       python state.py save <base> <review.json>
 """
 import json
 import os
@@ -13,11 +13,10 @@ from pathlib import Path
 
 
 def path_for(key):
-    match = re.fullmatch(r"([\w-]+)/(?!\.\.?/)([\w.-]+)/(\d+)", key, re.ASCII)
-    if not match:
+    if not re.fullmatch(r"([\w-]+)/(?!\.\.?/)([\w.-]+)/\d+", key, re.ASCII):
         raise ValueError(f"not owner/repo/number: {key!r}")
-    # GitHub ignores case, and an owner has no underscore, so the name is unique.
-    return Path.home() / ".claude" / "reviewie" / "state" / ("_".join(match.groups()).lower() + ".json")
+    owner, repo, number = key.lower().split("/")  # GitHub ignores case
+    return Path.home() / ".claude" / "reviewie" / "state" / owner / repo / f"{number}.json"
 
 
 def check(findings):
@@ -33,7 +32,7 @@ def load(path):
     try:
         state = json.loads(path.read_text(encoding="utf-8"))
         check(state["findings"])
-        if not isinstance(state["head"], str):
+        if not isinstance(state["head"], str) or not isinstance(state["skipped"], list):
             raise TypeError
     except (ValueError, KeyError, TypeError, AttributeError):
         raise ValueError(f"cannot read the saved state, move it away to review from the start: {path}") from None
@@ -51,6 +50,9 @@ def plan(state, head, repo_dir):
         return {"mode": "full", "since": None, "reason": "first review", "open": []}
     still_open = [f for f in state["findings"] if f["status"] == "open"]
     since = state["head"]
+    if state["skipped"]:
+        reason = "last time these steps did not run: " + ", ".join(state["skipped"])
+        return {"mode": "full", "since": None, "reason": reason, "open": still_open}
     if since == head:
         return {"mode": "nothing", "since": since, "reason": "no new commit", "open": still_open}
     if git(repo_dir, "merge-base", "--is-ancestor", since, head).returncode:
@@ -69,11 +71,11 @@ def files_to_read(repo_dir, since, base, head):
     return sorted(names(f"{since}..{head}") & names(f"{base}...{head}"))
 
 
-def save(path, head, base, findings):
-    check(findings)
+def save(path, base, review):
+    kept = {"head": review["head"], "base": base, "skipped": review["skipped"], "findings": check(review["findings"])}
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_suffix(".tmp")
-    temporary.write_text(json.dumps({"head": head, "base": base, "findings": findings}, ensure_ascii=False, indent=1), encoding="utf-8")
+    temporary.write_text(json.dumps(kept, ensure_ascii=False, indent=1), encoding="utf-8")
     os.replace(temporary, path)
 
 
@@ -82,9 +84,10 @@ def main(args):
         return plan(load(path_for(args[1])), args[2], args[3])
     if len(args) == 5 and args[0] == "files":
         return files_to_read(*args[1:])
-    if len(args) == 5 and args[0] == "save":
-        path = path_for(args[1])
-        save(path, args[2], args[3], json.loads(Path(args[4]).read_text(encoding="utf-8")))
+    if len(args) == 3 and args[0] == "save":
+        review = json.loads(Path(args[2]).read_text(encoding="utf-8"))
+        path = path_for(f"{review['owner']}/{review['repo']}/{review['number']}")
+        save(path, args[1], review)
         return {"saved": str(path)}
     raise ValueError("usage: state.py plan | files | save, see the top of the file")
 
@@ -95,4 +98,7 @@ if __name__ == "__main__":
         print(json.dumps(main(sys.argv[1:]), ensure_ascii=False))
     except (ValueError, OSError) as error:
         print(f"error: {error}", file=sys.stderr)
+        sys.exit(2)
+    except (KeyError, TypeError) as error:
+        print(f"error: review.json is incomplete: {error!r}", file=sys.stderr)
         sys.exit(2)

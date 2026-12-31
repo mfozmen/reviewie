@@ -81,7 +81,7 @@ The plugin's own data folder is not used, because uninstalling deletes it *(call
     If the head moved since the review, say so and offer an incremental run instead.
 12. **Clean up.** Remove the clone and the copies.
 
-Results are written to `~/.claude/reviewie/reports/<owner>-<repo>-<number>.md` as they
+Results are written to `~/.claude/reviewie/reports/<owner>/<repo>/<number>.md` as they
 arrive, so a run that stops half way loses nothing.
 
 ## Verdict
@@ -108,8 +108,9 @@ arrive, so a run that stops half way loses nothing.
 
 ## Incremental review
 
-`~/.claude/reviewie/state/<owner>_<repo>_<number>.json` keeps the last reviewed commit,
-the base it was compared with, and each finding with its status and comment id.
+`~/.claude/reviewie/state/<owner>/<repo>/<number>.json` keeps the last reviewed commit,
+the base it was compared with, the steps that did not run, and each finding with its status
+and comment id.
 
 - Read only the commits since the last review.
 - Repeat mutation only for source files that changed, or whose tests changed.
@@ -118,10 +119,12 @@ the base it was compared with, and each finding with its status and comment id.
 - No approval while an old critical finding is open, even if the new commits are fine.
 - If the last reviewed commit is no longer an ancestor of the head (rebase or force
   push), review everything again, but still do not repeat old findings.
+- If a step did not run last time, review everything again: a later small commit must not
+  hide it.
 - If there is no new commit, say so and stop.
 
-State is saved after the review is posted, or when a complete run had nothing to post.
-Not when the user says no, or when a step was skipped and nothing was sent.
+State is saved after the review is posted, when there was nothing to post, and when new
+commits stopped the posting. Not when the user says no.
 
 ## SonarQube
 
@@ -132,7 +135,7 @@ Not when the user says no, or when a step was skipped and nothing was sent.
    first, because it holds the user's projects and the upgrade cannot be undone.
 4. An existing server needs a token. Ask the user to put one in `SONAR_TOKEN`; never
    print it or save it in the config.
-5. Use a separate project per repository, `reviewie-<owner>-<repo>`. Never scan into
+5. Use a separate project per repository, `reviewie:<owner>:<repo>`. Never scan into
    a project that reviewie did not create.
 
 Community Build has no pull request analysis, so scan the merge base, then the head,

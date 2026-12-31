@@ -22,8 +22,9 @@ def judge(gate, measures, issues, code_lines):
 
     if status["status"] not in ("OK", "ERROR"):
         return result(False, ["the quality gate has no result"])
-    if "new_lines" not in new or (code_lines and not new["new_lines"]):
-        return result(False, [f"Sonar saw no new lines, the pull request has {code_lines}"])
+    # shortcut: half is a rough limit, compare file by file if it proves wrong
+    if "new_lines" not in new or new["new_lines"] * 2 < code_lines:
+        return result(False, [f"Sonar saw {new.get('new_lines', 0):.0f} new lines, the pull request has {code_lines}"])
     if coverage is None and new.get("new_lines_to_cover", 0):
         return result(False, ["new lines to cover, but no coverage value"])
 

@@ -47,7 +47,7 @@ command line.
 
 ## 4. Scan
 
-The project is `reviewie-<owner>-<repo>`. Never scan into another one. If it does not
+The project key is `reviewie:<owner>:<repo>`. Never scan into another one. If it does not
 exist: `POST /api/projects/create?project=K&name=K`, then
 `POST /api/new_code_periods/set?project=K&type=PREVIOUS_VERSION`.
 
@@ -72,8 +72,11 @@ docker run --rm --network container:<server container> -e SONAR_TOKEN \
   `sonar-project.properties` or CI file. Overrule its project key, organization and host.
 - `sonar.scm.disabled=true` is not optional. With git blame on, Sonar takes the PR's
   commits for old code, finds 0 new lines and turns green without checking anything.
-- Java, Kotlin and C# need their own scanner (Maven, Gradle, `dotnet sonarscanner`) with
-  the same properties.
+- Java and Kotlin: build first, without the token, then use the scanner above with
+  `sonar.java.binaries` and `sonar.java.libraries`.
+- C# can only be scanned with `dotnet sonarscanner`, around the pull request's own build,
+  which can then read the token. On `reviewie-sonarqube` that is fine. On any other server
+  ask first, and on a no put `sonar` on `skipped`.
 - A red gate makes the scanner exit with an error. Read the result anyway.
 
 ## 5. Read
@@ -87,5 +90,7 @@ judge by the gate's colour: on small changes Sonar says OK and ignores the cover
 limit.
 
 - `ran: false`: the scan did not check the change. Fix it, or list `sonar` as skipped.
+- `ran: true, ok: false`: the change does not pass. No approval: each reason either has a
+  finding that explains it, or goes on `skipped` as `sonar: <reason>`.
 - `issues` are leads, not findings: verify them like any other.
 - `new_coverage` below 100: the tests agent explains the lines.

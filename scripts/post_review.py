@@ -6,6 +6,7 @@ usage: python post_review.py preview <review.json>
 review.json: owner, repo, number, head, diff (path of `git diff base...head`),
 summary (one sentence in the comment language), skipped, own_pr, findings.
 A finding that already has a comment_id was posted before and is not repeated.
+send writes the new comment ids into review.json and prints the link of the review.
 Exit 2: bad input or nothing to send. 3: the head moved. 4: GitHub refused.
 """
 import json
@@ -14,6 +15,8 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+
+from state import check
 
 
 def is_open(finding):
@@ -103,7 +106,7 @@ def show(decision, review):
             print(f"\n--- {c['path']}:{c['line']}\n{c['body']}")
 
 
-def send(data, review):
+def send(path, data, review):
     pull = f"repos/{data['owner']}/{data['repo']}/pulls/{data['number']}"
     now = gh(pull, "--jq", ".head.sha")
     if now.returncode:
@@ -122,7 +125,8 @@ def send(data, review):
     ids = {} if listed.returncode else {(c["path"], c["body"]): c["id"] for c in json.loads(listed.stdout)}
     for f in filter(is_new, data["findings"]):
         f["comment_id"] = ids.get((f["path"], f["body"]), f"review-{answer['id']}")
-    print(json.dumps({"url": answer["html_url"], "findings": data["findings"]}, ensure_ascii=False))
+    path.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(answer["html_url"])
     return 0
 
 
@@ -133,17 +137,19 @@ def main(args):
         raise ValueError("send needs --confirmed, given only after the user has said yes to the preview")
     path = Path(args[1])
     data = json.loads(path.read_text(encoding="utf-8"))
-    decision = verdict(data["findings"], data["skipped"], data["own_pr"])
+    decision = verdict(check(data["findings"]), data["skipped"], data["own_pr"])
     review = None
     if decision["event"]:
         diff = (path.parent / data["diff"]).read_text(encoding="utf-8", errors="replace")
+        if not re.search(r"^diff --git ", diff, re.M):
+            raise ValueError(f"{data['diff']} is not a plain git diff, write it with the command of step 10")
         review = payload(data["findings"], diff, decision["event"], data["head"], data["summary"])
     if args[0] == "preview":
         show(decision, review)
         return 0
     if not review:
         raise ValueError(f"nothing to send: {decision['why']}")
-    return send(data, review)
+    return send(path, data, review)
 
 
 if __name__ == "__main__":

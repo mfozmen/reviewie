@@ -17,10 +17,7 @@
     "claude-code"
   ],
   "dependencies": [
-    {
-      "name": "testsie",
-      "version": ">=0.2.0"
-    },
+    "testsie",
     "commentie"
   ]
 }
