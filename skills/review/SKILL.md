@@ -119,9 +119,10 @@ and what it changes, and ask. No clear yes: do not make it.
   finding and set its `comment_id` to that comment's id, so that it weighs on the verdict and
   is not posted twice.
 - Give each one to a `reviewie:verifier`, in parallel. Keep `confirmed`, with its
-  severity. `unproven`, `old` and `nit` go to the report only. Drop `disproved`.
-- On a later run, let a verifier also check each problem from the user's earlier threads and
-  review texts, also when somebody marked it resolved. Still there: keep it, with its
+  severity. `unproven`, `old` and `nit` go to the report only, and to the user in step 10. Drop `disproved`.
+- On every run, let a verifier also check each problem from the existing threads and the
+  user's earlier review texts, whoever wrote it and also when somebody marked it resolved.
+  Still there: keep it, with its
   `comment_id`, or `review-<id>` for one from a review text. Leave out what is gone and what
   the user took back in a reply.
 
@@ -147,7 +148,8 @@ answer of `sonar.py`, never your summary of it, and `null` only when the pull re
 code to scan or no scan could be made; then `sonar` is on `skipped`, if it should have run.
 
 Run `python post_review.py preview < review.json` and show the user its whole output, what
-was skipped and why, and in one line each what the checks found. Then list the comment warnings from
+was skipped and why, and in one line each what the checks found and what stayed in the
+report. Then list the comment warnings from
 commentie, left out unless the user picks some. Ask whether to send, change or drop
 anything. A dropped finding leaves `review.json`. After a change, show the preview again.
 
@@ -163,8 +165,9 @@ approve or dismiss it.
 On a clear yes: `python post_review.py send --confirmed < review.json`.
 
 - Exit 0: it prints the link of the review. Give it to the user.
-- Exit 3: new commits arrived and nothing was sent. Offer to go on now with the range
-  `<old head>..<new head>`, keeping the findings in `review.json`.
+- Exit 3: new commits arrived and nothing was sent. Offer to go on now: fetch, run
+  `python history.py plan <old head> <new head>`, and review as step 1 says for its answer.
+  Verify every finding in `review.json` again on the new head, with its new line.
 - Exit 4: show the error. Do not try another way to post.
 
 When nothing was sent, say that the next run starts from the last review on GitHub.

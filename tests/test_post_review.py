@@ -245,7 +245,7 @@ class Send(unittest.TestCase):
         for bad in ("Critical", "high", None):
             for command in (["preview"], ["send", "--confirmed"]):
                 with self.subTest((bad, command)):
-                    got = self.run_cli(*command, findings=[finding(bad)])
+                    got = self.run_cli(*command, findings=[finding(bad, comment_id=5)])
                     self.assertEqual((got.returncode, got.stdout), (2, ""))
         self.assertEqual(self.posts(), [])
 

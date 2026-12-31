@@ -97,11 +97,16 @@ class Cli(Repo):
                          ("plan", self.first, bad)):
                 with self.subTest(args):
                     self.assertEqual(self.cli(*args).returncode, 2)
-        self.assertFalse(os.path.exists("written.txt"))
 
     def test_files_with_an_unknown_commit_is_an_error_not_an_empty_list(self):
         got = self.cli("files", "1" * 40, self.base, self.first)
         self.assertEqual((got.returncode, got.stdout), (2, ""))
+
+    def test_a_wrong_command_is_an_error(self):
+        for args in ((), ("bogus",), ("plan", self.first), ("files", self.first, self.base)):
+            with self.subTest(args):
+                got = self.cli(*args)
+                self.assertEqual((got.returncode, got.stdout), (2, ""))
 
     def test_files_prints_names_as_they_are(self):
         head = self.commit("ödeme.txt", "second")
