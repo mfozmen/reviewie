@@ -136,8 +136,8 @@ def main(args):
         diff = Path(data["diff"]).read_text(encoding="utf-8", errors="replace")
         if not re.search(r"^diff --git ", diff, re.M):
             raise ValueError(f"{data['diff']} is not a plain git diff, write it with the command of step 10")
-        commented = {(f["path"], f["line"]) for f in data["findings"]}
-        uncommented = [i for i in issues if (i["path"], i["line"]) in diff_lines(diff) - commented]
+        expected = diff_lines(diff) - {(f["path"], f["line"]) for f in data["findings"]}
+        uncommented = [i for i in issues if (i["path"], i["line"]) in expected]
     if decision["event"]:
         review = payload(data["findings"], diff, decision["event"], data["head"], data["summary"])
     if args[0] == "preview":
