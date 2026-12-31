@@ -5,10 +5,11 @@ On Git Bash, set `MSYS_NO_PATHCONV=1` before `docker run`.
 ## 1. Find one
 
 - `docker ps -a --format '{{.Names}} {{.Image}} {{.Status}} {{.Ports}}'`, and keep the
-  images whose name is `sonarqube`. A server that runs without Docker answers on
-  `http://localhost:9000/api/system/status`.
+  images whose name is `sonarqube`. A server that runs without Docker counts
+  only when the user names it.
 - `reviewie-sonarqube`: use it, with `docker start` first when it is stopped.
-- Only another one: **ask first.** Name it, say whether it is running, and that reviewie
+- Only another one: **ask first**, unless the user already answered in step 2 of the review.
+  Name it, say whether it is running, and that reviewie
   adds one project to it and deletes that project afterwards. Yes: use it, and start it if
   it is stopped. Anything but a clear yes: leave it alone and start your own.
 - None, or not allowed: start one. When 9000 is taken, use the next free port on the left side of
@@ -35,7 +36,7 @@ Outdated:
 - `reviewie-sonarqube`: pull the new image, remove the container, start it again with
   the same volumes. If the status is `DB_MIGRATION_NEEDED`, call
   `POST /api/system/migrate_db` and wait for `UP`.
-- Any other server: **ask first.** It holds the user's own projects and the upgrade
+- Any other server: **ask first**, unless already answered. It holds the user's own projects and the upgrade
   cannot be undone. If the user says no, use it as it is and say so in the report.
 
 ## 3. Token
@@ -97,7 +98,11 @@ limit.
 - `ran: false`: the scan did not check the change. Fix it, or list `sonar` as skipped.
 - `ran: true, ok: false`: the change does not pass. Put the whole answer in `review.json`;
   `post_review.py` then gives no approval.
-- `issues` are leads, not findings: verify them like any other.
+- Every one of `issues` on a line of the diff becomes a finding, quality problems too
+  (complexity, duplication, dead code, naming), however small: Sonar lists only what this pull
+  request brought in. Say in the comment what to change, not only the rule. Let the verifier
+  check it; leave it out only when it is wrong, never because it is a nit. An issue outside
+  the diff goes to the report only.
 - `new_coverage` below 100: the tests agent explains the lines.
 
 ## 6. Clean up

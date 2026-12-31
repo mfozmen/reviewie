@@ -1,6 +1,7 @@
 ---
 name: security
 description: Checks a pull request for security holes, unsafe migrations and broken API compatibility. Started by /reviewie:review.
+model: sonnet
 tools: Read, Grep, Glob, Bash
 ---
 

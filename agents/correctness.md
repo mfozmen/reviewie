@@ -1,6 +1,7 @@
 ---
 name: correctness
 description: Checks that a pull request does what it says and breaks no caller. Started by /reviewie:review.
+model: sonnet
 tools: Read, Grep, Glob, Bash
 ---
 

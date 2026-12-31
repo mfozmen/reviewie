@@ -7,7 +7,7 @@ review.json: owner, repo, number, head, diff (full path of the written diff),
 summary (one sentence in the comment language), skipped, own_pr,
 changes_requested (the user's last review, comments aside, requested changes), findings (all that are open now),
 sonar (the answer of sonar.py; null when no scan applies or the user accepted it).
-A finding that already has a comment_id was posted before and is not repeated.
+A finding names the Sonar rules it covers in "rules". One that already has a comment_id was posted before and is not repeated.
 send prints the link of the review.
 Exit 2: bad input or nothing to send. 3: the head moved. 4: GitHub refused.
 """
@@ -91,7 +91,7 @@ def gh(*args, data=None):
     return subprocess.run([program, "api", *args], input=data, capture_output=True, encoding="utf-8")
 
 
-def show(decision, review):
+def show(decision, review, uncommented):
     print(f"verdict: {decision['event'] or 'nothing to send'} ({decision['why']})")
     if decision["would_be"] != decision["event"]:
         print(f"on someone else's pull request: {decision['would_be']}")
@@ -99,6 +99,10 @@ def show(decision, review):
         print(f"\n{review.get('body') or '(no text)'}")
         for c in review.get("comments", []):
             print(f"\n--- {c['path']}:{c['line']}\n{c['body']}")
+    if uncommented:
+        print("\nSonar issues without a comment:")
+        for i in uncommented:
+            print(f"  {i['path']}:{i['line']} {i['message']}")
 
 
 def send(data, review):
@@ -126,14 +130,20 @@ def main(args):
     sonar = data["sonar"] or {"ok": True}
     missing = data["skipped"] + ([] if sonar["ok"] else ["sonar: " + "; ".join(sonar["reasons"])])
     decision = verdict(data["findings"], missing, data["own_pr"], data["changes_requested"])
-    review = None
-    if decision["event"]:
+    review, uncommented = None, []
+    issues = sonar.get("issues", [])
+    if decision["event"] or issues:
         diff = Path(data["diff"]).read_text(encoding="utf-8", errors="replace")
         if not re.search(r"^diff --git ", diff, re.M):
-            raise ValueError(f"{data['diff']} is not a plain git diff, write it with the command of step 10")
+            raise ValueError(f"{data['diff']} is not a plain git diff, write it with the command in the review skill")
+        lines = diff_lines(diff)
+        covered = {(f["path"], f["line"], rule) for f in data["findings"] for rule in f.get("rules", [])}
+        uncommented = [i for i in issues if (i["path"], i["line"]) in lines
+                       and (i["path"], i["line"], i["rule"]) not in covered]
+    if decision["event"]:
         review = payload(data["findings"], diff, decision["event"], data["head"], data["summary"])
     if args[0] == "preview":
-        show(decision, review)
+        show(decision, review, uncommented)
         return 0
     if not review:
         raise ValueError(f"nothing to send: {decision['why']}")

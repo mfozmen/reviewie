@@ -14,6 +14,9 @@ review after you say yes.
 This also installs [testsie](https://github.com/mfozmen/testsie) and
 [commentie](https://github.com/mfozmen/commentie), which reviewie uses.
 
+The review agents run on Sonnet to keep the cost down; the rest uses the model of your
+session.
+
 You need `git`, [`gh`](https://cli.github.com) signed in, Python 3, and Docker for
 SonarQube.
 
@@ -31,7 +34,8 @@ in. `/reviewie:setup` changes them.
 
 ## What happens
 
-1. **Explains** the pull request in simple sentences, as to someone new to the project.
+1. **Explains** the pull request in simple sentences, as to someone new to the project, asks
+   what it needs to know, and waits for your answer. Then it runs without stopping.
 2. **Builds and tests** it in a private clone. Your own checkout is not touched.
 3. **Reviews** it with separate agents: correctness, security, every test case, mutation
    testing, code comments.
@@ -39,12 +43,12 @@ in. `/reviewie:setup` changes them.
    changed dependencies with OSV-Scanner.
 5. **Tries it end to end** with real calls.
 6. **Checks each finding again** and drops what it cannot prove.
-7. **Shows you** the verdict and every comment. Nothing is sent before your yes.
+7. **Shows you** what the pull request does, the verdict and every comment. Nothing is sent before your yes.
 
 | Result | Sent |
 |---|---|
 | A critical finding | Request changes, with inline comments |
-| Other findings | Comment, with inline comments |
+| Other findings, SonarQube's quality issues too | Comment, with inline comments |
 | Nothing important | Approve, without text |
 | A check could not run | No approval, unless you accept that |
 
