@@ -6,6 +6,7 @@ usage: python post_review.py preview < review.json
 review.json: owner, repo, number, head, diff (full path of the written diff),
 summary (one sentence in the comment language), skipped, own_pr,
 changes_requested (the user's last review, comments aside, requested changes), findings (all that are open now),
+A finding names the Sonar rules it covers in "rules".
 sonar (the answer of sonar.py; null when no scan applies or the user accepted it).
 A finding that already has a comment_id was posted before and is not repeated.
 send prints the link of the review.
@@ -135,9 +136,11 @@ def main(args):
     if decision["event"] or issues:
         diff = Path(data["diff"]).read_text(encoding="utf-8", errors="replace")
         if not re.search(r"^diff --git ", diff, re.M):
-            raise ValueError(f"{data['diff']} is not a plain git diff, write it with the command of step 10")
-        expected = diff_lines(diff) - {(f["path"], f["line"]) for f in data["findings"]}
-        uncommented = [i for i in issues if (i["path"], i["line"]) in expected]
+            raise ValueError(f"{data['diff']} is not a plain git diff, write it with the command in the review skill")
+        lines = diff_lines(diff)
+        covered = {(f["path"], f["line"], rule) for f in data["findings"] for rule in f.get("rules", [])}
+        uncommented = [i for i in issues if (i["path"], i["line"]) in lines
+                       and (i["path"], i["line"], i["rule"]) not in covered]
     if decision["event"]:
         review = payload(data["findings"], diff, decision["event"], data["head"], data["summary"])
     if args[0] == "preview":

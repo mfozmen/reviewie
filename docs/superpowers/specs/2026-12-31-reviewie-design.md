@@ -84,6 +84,9 @@ The plugin's own data folder is not used, because uninstalling deletes it *(call
 Results are written to a report in the temporary folder as they arrive. It is deleted with
 the folder.
 
+The explanation and the questions are one message that ends the turn. As a step in the
+middle of a turn the explanation was skipped in every trial, however firmly it was worded.
+
 ## Verdict
 
 | State | Sent |

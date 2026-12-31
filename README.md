@@ -31,7 +31,8 @@ in. `/reviewie:setup` changes them.
 
 ## What happens
 
-1. **Explains** the pull request in simple sentences, as to someone new to the project.
+1. **Explains** the pull request in simple sentences, as to someone new to the project, asks
+   what it needs to know, and waits for your answer. Then it runs without stopping.
 2. **Builds and tests** it in a private clone. Your own checkout is not touched.
 3. **Reviews** it with separate agents: correctness, security, every test case, mutation
    testing, code comments.

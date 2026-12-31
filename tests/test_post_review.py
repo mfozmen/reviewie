@@ -203,18 +203,21 @@ class Send(unittest.TestCase):
         self.assertIn("APPROVE", self.run_cli("preview", findings=[], sonar={"ran": True, "ok": True, "reasons": []}).stdout)
 
     def test_the_preview_names_sonar_issues_that_have_no_comment(self):
-        issues = [{"path": "src/a.js", "line": 2, "message": "covered one"},
-                  {"path": "src/a.js", "line": 1, "message": "forgotten one"},
-                  {"path": "src/a.js", "line": 99, "message": "outside the diff"},
-                  {"path": "src/other.js", "line": 1, "message": "untouched file"},
-                  {"path": "src/a.js", "line": None, "message": "whole file"}]
+        issues = [{"path": "src/a.js", "line": 2, "rule": "js:S1", "message": "covered one"},
+                  {"path": "src/a.js", "line": 1, "rule": "js:S1", "message": "forgotten one"},
+                  {"path": "src/a.js", "line": 2, "rule": "js:S2", "message": "same line, other problem"},
+                  {"path": "src/a.js", "line": 99, "rule": "js:S1", "message": "outside the diff"},
+                  {"path": "src/other.js", "line": 1, "rule": "js:S1", "message": "untouched file"},
+                  {"path": "src/a.js", "line": None, "rule": "js:S1", "message": "whole file"}]
         sonar = {"ran": True, "ok": True, "reasons": [], "issues": issues}
-        for findings in ([finding()], [finding(comment_id=5)]):
-            got = self.run_cli("preview", findings=findings, sonar=sonar).stdout
-            self.assertIn("Sonar issues without a comment:\n  src/a.js:1 forgotten one\n", got)
+        for old in (None, 5):
+            got = self.run_cli("preview", findings=[finding(rules=["js:S1"], comment_id=old)], sonar=sonar).stdout
+            self.assertIn("Sonar issues without a comment:\n  src/a.js:1 forgotten one\n"
+                          "  src/a.js:2 same line, other problem\n", got)
             for text in ("covered one", "outside the diff", "untouched file", "whole file"):
                 self.assertNotIn(text, got)
-        self.assertNotIn("Sonar issues", self.run_cli("preview", findings=[finding()], sonar=dict(sonar, issues=issues[:1])).stdout)
+        self.assertNotIn("Sonar issues", self.run_cli(
+            "preview", findings=[finding(rules=["js:S1"])], sonar=dict(sonar, issues=issues[:1])).stdout)
 
     def test_changes_already_requested_reach_the_verdict(self):
         got = self.run_cli("preview", findings=[finding("critical", comment_id=5)], changes_requested=True)
